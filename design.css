@@ -83,10 +83,9 @@ dialog::backdrop{backdrop-filter:blur(5px);background:#06173380}
 .hd{gap:8px}
 .li{padding:14px 0}
 button.li:hover{background:var(--sand)}
-#map{position:sticky;top:16px}
 [data-theme=dark] [data-a=deck][aria-pressed=false]{color:var(--ink)!important}
 @media(max-width:1150px){nav button{padding:7px;gap:5px}.cm{grid-template-columns:auto 1fr}.cm input{order:-1;grid-column:1/-1}}
-@media(max-width:999px){#map{position:static}.top{flex-wrap:wrap;padding:10px 0}nav{order:3;width:100%;justify-content:space-around}nav button{flex:1}#ps,#ps.many{grid-template-columns:1fr}}
+@media(max-width:999px){.top{flex-wrap:wrap;padding:10px 0}nav{order:3;width:100%;justify-content:space-around}nav button{flex:1}#ps,#ps.many{grid-template-columns:1fr}}
 @media(max-width:699px){
 header h1{font-size:1.12rem}#logo{width:36px;height:36px}.top{min-height:100px;align-items:start;position:relative;padding:6px 0}.tools{position:static}#bk{position:absolute;bottom:5px;left:0;width:100%;justify-content:center;font-size:.83rem}.sw{margin:0;width:100%;padding:3px}.sw button{flex:1;min-height:32px}
 nav{display:grid;grid-template-columns:repeat(4,1fr);padding:5px 4px max(5px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
@@ -255,22 +254,23 @@ button.deck.cardOnly .cardArt{width:100%;height:auto;display:block;border-radius
 button.deck.cardOnly .tag{position:absolute;left:6px;right:6px;bottom:6px;background:#102c3be0;color:#fff;font-size:.72rem;font-weight:600;padding:5px 8px;border-radius:8px;text-align:center;line-height:1.25}
 
 /* Thẻ địa danh dạng "thẻ bài" thật: ảnh+giá+bảng trong 1 khối, thao tác nằm cạnh bên. */
-#dlg:has(.tileView){width:min(760px,96vw)}
-.tileView{display:grid;gap:16px}
-@media(min-width:680px){.tileView{grid-template-columns:252px minmax(0,1fr)}}
-.propCard{border:2px solid var(--deckc);border-radius:16px;overflow:hidden;background:var(--cream);align-self:start}
-.propHead{background:var(--deckc);color:#fff;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 12px;font-size:.78rem;font-weight:800;letter-spacing:.02em}
-.propImg{width:100%;height:150px;object-fit:cover;display:block}
-.propTitle{padding:12px 12px 4px;text-align:center}
-.propTitle h2{margin:0;font-size:1.25rem}
-.propTable{width:100%;border-collapse:collapse;font-size:.85rem}
-.propTable th{color:var(--soft);font-weight:700;padding:6px 10px;border-bottom:2px solid var(--deckc)}
-.propTable td{padding:7px 10px;border-top:1px solid var(--line)}
-.propTable th:first-child,.propTable td:first-child{text-align:left}
-.propTable th:not(:first-child),.propTable td:not(:first-child){text-align:right}
-.propTable tr.cur{background:var(--sand);font-weight:800}
-.propNote{padding:0 12px 12px;color:var(--soft)}
-.propFoot{background:var(--deckc);opacity:.88;color:#fff;display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:.76rem;font-weight:700}
+#dlg:has(.tileView){width:min(850px,96vw)}
+.tileView{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:20px}
+.tileView :is(.propCard,.deckArt.big){
+  display:block;width:min(100%,360px,42dvh);max-width:100%;height:auto;margin:auto;
+  border-radius:5% / 3.5%;box-shadow:0 5px 16px #071d3826
+}
+.tileView>div{min-width:0}
+.tileView>div>p{margin:16px 0 8px}
+.tileView>div>p:first-child{margin-top:0}
+.tileView>div>small{display:block;margin-top:6px}
+.tileView>div>.err:empty{display:none}
+.tileView .add+.add,.tileView>div>.row{margin-top:12px}
+.tileView>div>button[data-a=close]{width:100%;margin-top:14px}
+@media(min-width:680px){
+  .tileView{grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:24px}
+  .tileView :is(.propCard,.deckArt.big){width:min(100%,57dvh);margin:0 auto;position:sticky;top:0}
+}
 
 /* Thanh công cụ và bố cục chung */
 #pcount{display:block;color:var(--soft);font-size:.73rem;letter-spacing:0;font-weight:500;margin-top:2px}
@@ -349,23 +349,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-of
   .money{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
   #ps .p dl{row-gap:2px}
   .card,.all .card,#calc{padding:14px}
-  .mapView{grid-template-columns:1fr}
-  #map{width:min(100%,630px);justify-self:center}
 }
 
 /* Bản đồ, sổ và quản lý bàn */
-.deckLinks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
-.deckLinks button{
-  display:flex;gap:6px;align-items:center;justify-content:center;
-  padding:5px 2px;background:var(--deck);color:white;border:none;font-size:.84rem
-}
-.deckLinks svg{width:18px!important;height:18px!important}
 .deckTools .card{border:0;padding:0;box-shadow:none}
 .deckTools .sectionTitle{margin:0}
-#map{padding:12px}
+#map{padding:clamp(3px,1vw,12px);margin:auto;width:min(100%,max(620px,calc((100dvh - var(--header-space,100px) - 52px) * 1.154)))}
+#map .hit:focus-visible{outline:none;stroke:#fff;stroke-width:6;fill:#fff5da66}
 #map>svg{border-radius:12px}
-#map .deckLinks svg{flex:none}
-#map .deckLinks button{min-height:44px}
 .li .r{max-width:36vw}
 .ledgerSwitch{display:none}
 .changes{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
@@ -430,7 +421,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-of
   .ledgerSwitch button{flex:1;border:0;font-size:.88rem;padding:5px}
   .ledgerSwitch [aria-pressed=true]{background:var(--light);color:var(--teal)}
   .ledger.assets>.card:first-child,.ledger:not(.assets)>.card:last-child,.ledger>.card>h2{display:none}
-  .deckLinks button{font-size:.76rem}
   .card,.all .card{padding:14px;gap:12px}
   .li .r{max-width:32vw}
   .settings .pp .row{display:grid;grid-template-columns:1fr 1fr}
@@ -445,7 +435,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-of
   input,select,textarea{font-size:max(16px,1rem)}
 }
 @media(max-width:360px){
-  .deckLinks svg,.sectionTitle h2 svg{display:none}
+  .sectionTitle h2 svg{display:none}
   .money .sectionTitle button{font-size:.74rem}
   .tools{gap:2px}
   header h1{font-size:1rem;gap:6px}
@@ -461,9 +451,80 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-of
   :root{--header-space:90px}
   header{position:sticky;top:0;z-index:5}
   html{scroll-padding-top:var(--header-space)}
-  #map,.money .transfer,.money #calc{top:var(--header-space)}
+  .money .transfer,.money #calc{top:var(--header-space)}
   .money .transfer,.money #calc{max-height:calc(100dvh - var(--header-space) - 16px)}
 }
 @media(min-width:700px) and (max-width:1120px) and (min-height:680px){
   :root{--header-space:136px}
+}
+
+/* Thẻ người chơi ở trang Tiền */
+.playerTools{display:flex;align-items:center;gap:6px}
+.playerTools button{white-space:nowrap}
+button.removePlayer,.settings .pp button.removePlayer{color:var(--bad);background:var(--pink);border-color:transparent}
+#ps .playerCard,#ps.many .playerCard{
+  display:grid;grid-template:"head" auto "total" auto "bar" auto "stats" auto "foot" auto/minmax(0,1fr);
+  align-content:start;gap:9px;padding:15px 16px 10px;
+  border-radius:18px;background:var(--cream);position:relative;
+  overflow:hidden
+}
+#ps .playerCard:before{
+  content:"";position:absolute;inset:0 auto 0 0;width:4px;
+  background:var(--pc)
+}
+#ps .playerCard .playerHead{grid-area:head;display:flex;align-items:center;gap:10px;min-width:0}
+#ps .playerCard .nm{flex:1;min-width:0;gap:9px;padding:0}
+#ps .playerCard .nm .paw{
+  display:grid;place-items:center;width:39px;height:39px;flex:none;
+  border-radius:12px;font-size:1.05rem
+}
+#ps .playerCard .nm span{display:grid;gap:3px;text-align:left;min-width:0}
+#ps .playerCard .nm b{font-size:.99rem;line-height:1.25;overflow-wrap:anywhere}
+#ps .playerCard .nm small{justify-self:start;padding:2px 5px}
+#ps .playerCard .pm{flex:none;gap:5px}
+#ps .playerCard .pm button:not(.d){
+  width:38px;height:38px;min-height:38px;border-radius:11px;font-size:1.32rem
+}
+#ps .playerCard .playerTotal{grid-area:total;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.playerTotal span{font-size:.8rem;font-weight:600;color:var(--soft)}
+.playerTotal strong{
+  font-size:clamp(1.4rem,2.1vw,1.82rem);line-height:1.1;letter-spacing:-.045em;
+  font-variant-numeric:tabular-nums
+}
+#ps .playerCard .bar{display:flex;grid-area:bar!important;height:6px;margin:0;background:var(--sand)}
+.playerBalances{grid-area:stats;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.playerStat{min-width:0;background:var(--sand);border-radius:10px;padding:8px 10px;display:grid;gap:3px}
+.playerStat span{font-size:.72rem;color:var(--soft);font-weight:600;display:flex;align-items:center;gap:5px}
+.playerStat span:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold);flex:none}
+.playerLand span:before{background:var(--teal)}
+.playerStat strong{font-size:1.12rem;line-height:1.2;letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.playerFoot{grid-area:foot;display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--soft);font-size:.72rem}
+.playerFoot button{border:none;color:var(--teal);background:transparent;min-height:32px;padding:3px 0;font-size:.75rem;white-space:nowrap}
+.playerFoot svg{width:1em!important;height:1em!important}
+.removeSummary{display:grid;gap:8px;background:var(--sand);padding:14px;border-radius:12px}
+.removeSummary>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.removeSummary span{color:var(--soft);font-size:.88rem}
+.removeSummary b{text-align:right}
+.removeForm .go{background:var(--bad);color:var(--cream)}
+.removeList .li>span:last-child{white-space:nowrap;color:var(--soft);font-size:.86rem}
+@media(min-width:1000px){
+  #ps,#ps.many{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+@media(min-width:700px) and (max-width:999px){
+  .players>.sectionTitle{flex-wrap:wrap}
+}
+@media(max-width:699px){
+  .players>.sectionTitle{gap:4px;align-items:center}
+  .playerTools{gap:4px}
+  .playerTools button{font-size:.75rem;padding:5px 7px}
+  #ps .playerCard,#ps.many .playerCard{padding:11px 13px 6px;gap:7px}
+  #ps .playerCard .nm .paw{width:35px;height:35px}
+  #ps .playerCard .pm button:not(.d){width:44px;height:44px;min-height:44px}
+  .playerTotal strong{font-size:1.53rem}
+  .playerStat{padding:7px 9px}
+  .playerFoot button{min-height:34px}
+}
+@media(max-width:360px){
+  .playerTools button{font-size:.69rem;padding:3px 5px}
+  .playerFoot{font-size:.68rem}
 }
