@@ -244,7 +244,11 @@ dialog[open]>.quick{gap:9px}
 .li.atlasRow{grid-template-columns:44px minmax(0,1fr) auto;gap:10px}
 .li.atlasRow img{width:44px;height:44px;border-radius:10px;object-fit:cover}
 .tileArt{width:100%;max-height:170px;object-fit:cover;border-radius:14px;margin-bottom:10px;display:block}
-.deckArt{width:100%;height:84px;object-fit:cover;border-radius:10px;margin-bottom:8px;display:block}
+.deckArt{width:150px;max-width:60%;height:auto;object-fit:contain;border-radius:12px;margin:0 auto 10px;display:block;box-shadow:0 6px 18px #00000030}
+div.deck:has(.deckArt) b,div.deck:has(.deckArt) h2,div.deck:has(.deckArt) p{text-align:center}
+button.deck{display:grid;grid-template-columns:52px 1fr;column-gap:10px}
+button.deck .cardArt{width:52px;height:74px;object-fit:cover;border-radius:8px;grid-row:1/4;align-self:center;box-shadow:0 2px 6px #00000025}
+button.deck .cardArt~*{grid-column:2;min-width:0}
 
 /* Thanh công cụ và bố cục chung */
 #pcount{display:block;color:var(--soft);font-size:.73rem;letter-spacing:0;font-weight:500;margin-top:2px}
