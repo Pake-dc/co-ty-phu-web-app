@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /rooms/{roomId} {
+      // Cho phép đọc trực tiếp phòng khi biết roomId (không cho liệt kê danh sách tất cả phòng)
+      allow get: if request.auth != null;
+      allow list: if false;
+
+      // Tạo phòng mới: người tạo phải đặt hostUid là chính uid của mình
+      allow create: if request.auth != null
+                    && request.resource.data.hostUid == request.auth.uid
+                    && request.resource.data.roomId == roomId;
+
+      // Cập nhật phòng:
+      // 1. Chính Ngân hàng hiện tại (hostUid) cập nhật dữ liệu ván chơi
+      // 2. Hoặc người khác nhận quyền Ngân hàng khi cung cấp đúng claimPinHash == pinHash
+      allow update: if request.auth != null && (
+        resource.data.hostUid == request.auth.uid
+        || (
+          request.resource.data.hostUid == request.auth.uid
+          && request.resource.data.claimPinHash == resource.data.pinHash
+          && request.resource.data.pinHash == resource.data.pinHash
+        )
+      );
+
+      // Chỉ Ngân hàng hiện tại mới được xóa phòng
+      allow delete: if request.auth != null
+                    && resource.data.hostUid == request.auth.uid;
+    }
+  }
+}
