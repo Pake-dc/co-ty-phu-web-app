@@ -84,13 +84,9 @@ function highlightBalances(changedPage){
  }
  balances=next;
 }
-function decorate(page,count,demo,canCreate,room,readOnly,watching){
- el('title').textContent={tien:'Quản lý giao dịch',ban:'Cài đặt bàn chơi',map:'Bản đồ tài sản & thẻ bài',so:'Lịch sử giao dịch',toi:'Tài sản của tôi',ca:'Tổng quan bàn chơi'}[page];
- el('status').textContent=room?'Phòng '+room:demo?'Bàn mẫu':'Bàn trên máy';
- el('count').textContent=count+' người chơi';
- el('pcount').textContent='· '+count+' người chơi';
- el('viewHint').textContent=readOnly?(watching?'Chỉ xem · Dữ liệu do ngân hàng cập nhật':'Xem thử · Người chơi chỉ có quyền xem'):page==='tien'?'Chạm + hoặc − để ghi nhanh cho một người.':'';
- el('hero').classList.toggle('mini',page!=='tien');
+function decorate(page,count,demo,room){
+ const locationLabel=room?'Phòng '+room:demo?'Bàn mẫu':'Bàn trên máy';
+ el('pcount').textContent=locationLabel+' · '+count+' người';
  const panel=el('v').querySelector('#calc,.transfer');
  const changedPage=lastPage!==page||lastRoom!==room;
  if(changedPage&&!reducedMotion.matches)enterPage();
