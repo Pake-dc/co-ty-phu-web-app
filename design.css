@@ -25,7 +25,9 @@ nav button[aria-selected=true],#sizes [aria-pressed=true],.chips [aria-pressed=t
 .tools>button{font-size:1rem;padding:0;width:42px;height:42px}
 #sizes{position:absolute;right:0;top:105%;padding:14px;z-index:11;background:var(--cream);display:grid;gap:5px;width:168px;border-radius:16px;box-shadow:0 8px 40px #051a4030}
 main{padding:22px 0 36px}
-#hero{padding:24px 32px;border-radius:22px;margin-bottom:22px}
+#hero{display:none}
+.pcount{font-size:.8rem;font-weight:600;color:var(--soft);margin-left:4px;white-space:nowrap}
+@media(max-width:699px){.pcount{font-size:.72rem}}
 .meta{font-size:.85rem;font-weight:600;gap:14px}
 #status{border-radius:20px;background:var(--cream);padding:5px 12px;color:var(--teal)}
 #status:before{content:'';display:inline-block;background:#25bb91;width:8px;height:8px;border-radius:50%;margin-right:7px}
@@ -58,6 +60,17 @@ em{font-style:normal;font-size:.82rem;background:var(--light);color:var(--teal);
 .p dt:not(:first-child):before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal);margin-right:6px}
 .p dt:last-of-type:before{background:var(--gold)}
 .p .bar{height:6px;margin:0 0 4px}
+@media(min-width:700px){
+#ps.many{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px}
+#ps.many .p{padding:10px 12px;gap:6px}
+#ps.many .p .nm{font-size:.92rem;gap:6px}
+#ps.many .p .nm u{display:none}
+#ps.many .p dl{font-size:.76rem;row-gap:1px}
+#ps.many .p dt:first-of-type,#ps.many .p dd:first-of-type{font-size:.82rem;margin-bottom:0}
+#ps.many .p .bar{height:4px;margin:0}
+#ps.many .pm{gap:6px}
+#ps.many .pm button{min-height:32px;font-size:1.05rem}
+}
 .pm{gap:10px}
 .pm button{border:0;min-height:40px;font-size:1.4rem;font-weight:600}
 .pm .a{background:var(--mint)}.pm .m{background:var(--pink)}
@@ -84,6 +97,9 @@ dialog[open],#sizes,#toast:not(:empty){animation:appear .22s ease-out}
 @keyframes appear{from{transform:translateY(10px);opacity:0}}
 .deck{padding:18px;gap:10px;font-size:.92rem;border-radius:16px;background-image:linear-gradient(135deg,#ffffff15,transparent)!important}
 .deck b{font-size:1rem}
+.deck.chip{padding:9px 14px;border-radius:12px;width:auto;display:inline-flex}
+.deck.chip b{font-size:.88rem}
+.hd{gap:8px}
 .li{padding:14px 0}
 button.li:hover{background:var(--sand)}
 #map{position:sticky;top:16px}
