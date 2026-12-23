@@ -4,7 +4,7 @@ const B='B';let S=null;
 const clone=o=>JSON.parse(JSON.stringify(o)),pad=n=>String(n).padStart(2,'0');
 const money=x=>(x<0?'−':'')+String(Math.abs(x)).replace(/\B(?=(\d{3})+$)/g,'.')+'$';
 const sgn=x=>(x>0?'+':'')+money(x);
-const LV=['Đất trống','1 khách sạn','2 khách sạn','3 khách sạn','4 khách sạn','Khu nghỉ dưỡng'];
+const LV=['Đất trống','1 Hotel','2 Hotel','3 Hotel','4 Hotel','Resort'];
 const nm=i=>i===B?'Ngân hàng':S.players[i].name,act=()=>S.players.filter(p=>!p.out).map(p=>p.id);
 const tn=n=>(TILES[n].k==='G'?'Ga ':'')+TILES[n].n,PROP=Object.keys(TILES).map(Number).filter(n=>'LGS'.includes(TILES[n].k));
 const mine=i=>PROP.filter(n=>S.own[n]?.o===i),cnt=(i,k)=>mine(i).filter(n=>TILES[n].k===k).length;
@@ -243,12 +243,13 @@ function tileDlg(n){
   <dl class="kv">
   <dt>Giá trị hiện tại</dt><dd>${money(val(n))}</dd>
   <dt>Tiền thuê hiện tại</dt><dd>${T.k==='S'?`${rent(n)} x tổng xúc xắc`:money(rent(n))}${T.k==='L'&&!o.l&&full(o.o,T.g)?' <span class="soft">(x2, đủ bộ màu)</span>':''}</dd>
-  ${canBuild?`<dt>Giá xây lên ${LV[o.l+1]}</dt><dd>${money(T.b)}</dd>`:''}
-  <dt>Giá bán lại${o.l?' (1 cấp)':''}</dt><dd>${money(dn)}</dd>
+  ${canBuild?`<dt>Giá xây Hotel thứ ${o.l+1}</dt><dd>${money(T.b)}</dd>`:''}
+  <dt>Giá bán lại${o.l?' (phá hủy Hotel thứ '+o.l+')':''}</dt><dd>${money(dn)}</dd>
   </dl>
   <p><b>Ai trả tiền thuê?</b></p>${chips('rent',others)}
   <p><b>Xây dựng &amp; bán</b></p>
-  <div class="row">${canBuild?`<button data-a="up">Xây ${LV[o.l+1]}, trả ${money(T.b)}</button>`:''}<button data-a="down">${o.l?'Bán 1 cấp':'Bán cho Ngân hàng'}, nhận ${money(dn)}</button></div>
+  ${canBuild?`<div class="add"><label>Số tiền xây dựng (ghi nhận tùy tình trạng)<input id="upPx" type="number" inputmode="numeric" min="0" step="5" value="${T.b}"></label><button data-a="up">Xây Hotel thứ ${o.l+1}</button></div>`:''}
+  <div class="add"><label>Số tiền ${o.l?'phá hủy':'bán đất'} (ghi nhận tùy tình trạng)<input id="dnPx" type="number" inputmode="numeric" min="0" step="5" value="${dn}"></label><button data-a="down">${o.l?'Phá hủy Hotel thứ '+o.l:'Bán đất'}</button></div>
   ${T.k==='L'&&(o.l<5||o.l>0)?`<details><summary style="padding:10px 0;font-weight:600;cursor:pointer">Điều chỉnh do thẻ bài</summary><div class="row">${o.l<5?`<button data-a="free" data-v="1">Thêm 1 cấp miễn phí</button>`:''}${o.l?`<button data-a="free" data-v="-1">Mất 1 cấp, không đền</button>`:''}</div></details>`:''}
   <details><summary style="padding:10px 0;font-weight:600;cursor:pointer">Sang tên cho người khác</summary><div style="display:grid;gap:10px"><label>Giá sang tên (0 nếu tặng hoặc đổi đất). Bán lại x2 là ${money(resale(n)*2)}<input id="px" type="number" inputmode="numeric" min="0" step="5" value="${resale(n)*2}"></label>${chips('move',others)}</div></details><p class="err" id="de"></p>${tb}<button data-a="close">Đóng</button>`);
 }
@@ -480,8 +481,8 @@ const A={
   undo:v=>{const r=revoke(+v,`Hoàn tác dòng ${v}`);draw();toast(r||'Đã hoàn tác')},
   tile:v=>tileDlg(+v),
   buy:v=>{const a=price();deal(`${nm(v)} mua ${tn(cur)}`,{[v]:-a},[setOwn(cur,+v)])},
-  up:()=>{const o=S.own[cur];deal(`${nm(o.o)} xây ${LV[o.l+1]} ở ${tn(cur)}`,{[o.o]:-TILES[cur].b},[setOwn(cur,o.o,o.l+1)])},
-  down:()=>{const o=S.own[cur],a=o.l?resale(cur)-resale(cur,o.l-1):resale(cur);deal(`${nm(o.o)} bán ${o.l?'1 cấp ở ':''}${tn(cur)}`,{[o.o]:a},[setOwn(cur,o.l?o.o:null,o.l-1)])},
+  up:()=>{const o=S.own[cur],amt=Math.max(0,Math.round(+$('#upPx').value||0));deal(`${nm(o.o)} xây Hotel thứ ${o.l+1} ở ${tn(cur)}`,{[o.o]:-amt},[setOwn(cur,o.o,o.l+1)])},
+  down:()=>{const o=S.own[cur],amt=Math.max(0,Math.round(+$('#dnPx').value||0));deal(`${nm(o.o)} ${o.l?'phá hủy Hotel thứ '+o.l+' ở':'bán đất'} ${tn(cur)}`,{[o.o]:amt},[setOwn(cur,o.l?o.o:null,o.l-1)])},
   free:v=>{const o=S.own[cur];deal(v>0?`${nm(o.o)} được xây miễn phí ở ${tn(cur)}`:`${tn(cur)} mất 1 cấp`,{},[setOwn(cur,o.o,o.l+ +v)])},
   move:v=>{const o=S.own[cur],a=price();deal(`${tn(cur)} sang tên cho ${nm(v)}`,{[v]:-a,[o.o]:a},[setOwn(cur,+v,o.l)])},
   rent:v=>{const o=S.own[cur],T=TILES[cur];reset();why='Tiền thuê';note=tn(cur);dlg.close();if(T.k==='S'){route.from=String(v);route.to=String(o.o);route.open=true;ex=rent(cur)+'×';go('tien');toast(`Nhập tổng điểm xúc xắc để tính tiền thuê`)}else{route.from=String(v);route.to=String(o.o);ex=String(rent(cur))};go('tien')},
