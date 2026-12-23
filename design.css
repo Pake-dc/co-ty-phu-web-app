@@ -14,7 +14,7 @@ header{border-bottom:1px solid var(--line)}
 .top,.sectionTitle{justify-content:space-between}
 .top{min-height:76px}
 header h1{font-size:1.3rem;letter-spacing:-.04em}
-#logo{background:#205fdb;color:white;padding:8px;border-radius:13px;display:flex}
+#logo{flex:none;border-radius:50%;box-shadow:0 0 0 2px var(--cream),0 2px 7px #0c234833}
 nav{display:flex;gap:4px}
 nav button,.sw button{color:var(--soft);justify-content:center;font-size:.9rem;padding:8px 13px;border:0}
 nav button[aria-selected=true],#sizes [aria-pressed=true],.chips [aria-pressed=true]{color:var(--teal);background:var(--light);border-color:var(--light)}
@@ -108,7 +108,7 @@ button.li:hover{background:var(--sand)}
 @media(max-width:1150px){nav button{padding:7px;gap:5px}.money{grid-template-columns:1.4fr 1fr}#ps .p{padding:12px}.cm{grid-template-columns:auto 1fr}.cm input{order:-1;grid-column:1/-1}}
 @media(max-width:999px){#map{position:static}.top{flex-wrap:wrap;padding:10px 0}nav{order:3;width:100%;justify-content:space-around}nav button{flex:1}.money{grid-template-columns:1fr 1fr;gap:12px}#ps,#ps.many{grid-template-columns:1fr}#hero{padding:18px;background-size:cover,cover}#title{font-size:1.75rem}}
 @media(max-width:699px){
-header h1{font-size:1.12rem}#logo{padding:6px}.top{min-height:100px;align-items:start;position:relative;padding:6px 0}.tools{position:static}#bk{position:absolute;bottom:5px;left:0;width:100%;justify-content:center;font-size:.83rem}.sw{margin:0;width:100%;padding:3px}.sw button{flex:1;min-height:32px}
+header h1{font-size:1.12rem}#logo{width:36px;height:36px}.top{min-height:100px;align-items:start;position:relative;padding:6px 0}.tools{position:static}#bk{position:absolute;bottom:5px;left:0;width:100%;justify-content:center;font-size:.83rem}.sw{margin:0;width:100%;padding:3px}.sw button{flex:1;min-height:32px}
 nav{display:grid;grid-template-columns:repeat(5,1fr);padding:5px 4px max(5px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 nav button{flex-direction:column;gap:2px;font-size:.72rem;padding:5px 0}nav button svg{width:20px!important;height:20px!important}
 main{padding:10px 0 calc(88px + env(safe-area-inset-bottom))}

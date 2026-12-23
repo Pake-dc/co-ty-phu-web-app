@@ -1,5 +1,4 @@
 const ico=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+{
-train:'M5 16V6Q5 3 9 3H15Q19 3 19 6V16Q19 18 17 18H7Q5 18 5 16M5 11H19M12 4V11M8 15h.1M16 15h.1M8 18l-3 3M16 18l3 3',
 tien:'M20 8H5a2 2 0 0 1 0-4h12v4M3 6v12q0 2 2 2h15V8M20 12h-5v4h5',
 dat:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
 the:'M6 6L3 7l4 14 4-1M9 3h12v15H9zM13 10l2-2 2 2-2 3z',
@@ -14,7 +13,6 @@ calc:'M5 3h14v18H5zM9 7h6M9 11h.2m3 0h.2m3 0h.2M9 14h.2m3 0h.2m3 0v3M9 17h.2m3 0
 next:'M9 6l6 6-6 6'
 }[k]+'"/></svg>';
 const el=id=>document.getElementById(id);
-el('logo').innerHTML=ico('train');
 let prefs={theme:'light',size:16};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('txa-display')))}catch{}
 function apply(){
