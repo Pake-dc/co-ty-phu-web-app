@@ -1,6 +1,6 @@
 # 003 — Khôi phục & Chuyển quyền Ngân hàng bằng PIN + Kiểm thử
 
-**Trạng thái:** Chờ QC
+**Trạng thái:** Xong
 
 ## Yêu cầu gốc
 
@@ -54,4 +54,13 @@ Thực hiện thủ công, ghi kết quả vào mục Dev log bên dưới:
 
 ## QC (BA/QC — Claude Code)
 
-(Kết quả review + kiểm thử độc lập: Đạt / Chưa đạt, lý do nếu chưa đạt.)
+**Đạt.** Kiểm thử độc lập trên Firebase thật + GitHub Pages thật (không dùng Emulator), 2 hồ sơ trình duyệt tách biệt:
+
+- Máy A tạo phòng, lấy đúng Link + PIN 4 số.
+- Máy C mở link, bấm "Giữ Ngân hàng (nhập PIN)", nhập **PIN sai** → bị **Firestore Rules thật** từ chối (`permission-denied`), hiện lỗi "Mã PIN không đúng hoặc quyền Ngân hàng đã thay đổi.", hộp thoại không đóng, không chiếm được quyền.
+- Máy C nhập **đúng PIN** → nhận quyền Ngân hàng thành công (header chuyển sang nút chuyển vai "Ngân hàng/Người chơi", thấy đủ tab Tiền/Đất/Thẻ/Sổ/Bàn).
+- Máy A, **không cần tải lại trang**, tự động nhận ra bị mất quyền qua `onSnapshot`, header chuyển thành "Ngân hàng: Người ngoài" kèm nút "Giữ Ngân hàng" — đúng hành vi mong muốn.
+- Rules với `getAfter`/`get` ràng buộc chéo giữa document phòng, `private/pin` và `claims/{hash}` đã được soi kỹ logic, hoạt động đúng như thiết kế.
+- 0 lỗi Console ở cả 2 phía.
+
+Góp ý nhỏ, không chặn: PIN 4 số chưa có giới hạn số lần thử sai (không có rate-limit) — chấp nhận được với quy mô 1 bàn chơi, ghi nhận lại để cân nhắc sau nếu cần.

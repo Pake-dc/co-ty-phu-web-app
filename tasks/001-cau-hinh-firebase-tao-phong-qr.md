@@ -1,6 +1,6 @@
 # 001 — Cấu hình Firebase & Tạo phòng + QR Code
 
-**Trạng thái:** Chờ QC
+**Trạng thái:** Xong
 
 ## Yêu cầu gốc
 
@@ -66,4 +66,9 @@ Thêm logic tạo phòng khi Ngân hàng bấm "Tạo bàn mới" (`newDlg()`, d
 
 ## QC (BA/QC — Claude Code)
 
-(Kết quả review + kiểm thử: Đạt / Chưa đạt, lý do nếu chưa đạt.)
+**Đạt.** Đã đọc toàn bộ diff `index.html`/`app.js` và kiểm thử tự động bằng Chrome headless (Puppeteer) chạy thẳng trên **Firebase thật** và **GitHub Pages thật** (https://pake-dc.github.io/co-ty-phu-web-app/), dùng 2 "hồ sơ trình duyệt" tách biệt hoàn toàn để mô phỏng đúng 2 máy/2 tài khoản ẩn danh khác nhau:
+
+- Bấm "Tạo bàn mới" qua UI thật → phòng được tạo trên Firestore (transaction tạo `rooms/{roomId}` + `private/pin` nguyên tử), nhận đúng Link mời, Mã QR (giải mã được), Mã phòng, PIN 4 số.
+- `MAX=10` đã áp dụng đúng.
+- Đánh giá thêm: Codex tự nâng cấp bảo mật tốt hơn spec gốc — tách `pinHash` sang subcollection `private/pin` thay vì để ngay trên document phòng (ai biết `roomId` cũng đọc được), tránh lộ hash cho người chơi. Đã soi kỹ logic Rules liên quan (`get`/`getAfter` ràng buộc chéo), hợp lý và chặt chẽ.
+- 0 lỗi Console/JavaScript trong suốt kiểm thử.

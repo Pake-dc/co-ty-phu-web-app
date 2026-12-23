@@ -1,6 +1,6 @@
 # 002 — Đồng bộ Realtime & Chọn người chơi khi vào phòng
 
-**Trạng thái:** Chờ QC
+**Trạng thái:** Xong
 
 ## Yêu cầu gốc
 
@@ -67,4 +67,12 @@ Trong `boot()` (dòng ~293) hoặc đầu `connect()`, trước khi làm gì kh�
 
 ## QC (BA/QC — Claude Code)
 
-(Kết quả review + kiểm thử: Đạt / Chưa đạt, lý do nếu chưa đạt.)
+**Đạt.** Kiểm thử tự động trên Firebase thật + GitHub Pages thật, 2 hồ sơ trình duyệt tách biệt (2 "máy" thật sự độc lập, 2 phiên đăng nhập ẩn danh khác nhau):
+
+- Máy Ngân hàng thêm 1 người chơi mới (qua `write()` thật) → máy người chơi khác (đã mở sẵn link phòng) nhận được ngay lập tức, không cần F5.
+- Máy người chơi mở link `?room=...` lần đầu → đúng hộp thoại "Bạn là ai trong bàn?", chọn ghế xong vào đúng "Của tôi" với đúng tên.
+- Tải lại (F5) trang người chơi → tự vào thẳng đúng ghế đã chọn, không hỏi lại, không có `[data-a="seat"]` xuất hiện lại.
+- Không còn tham chiếu `window.claude`, xác nhận qua code review.
+- 0 lỗi Console ở cả 2 phía trong toàn bộ kịch bản.
+
+Lưu ý khi tự kiểm thử: phải dùng 2 "browser context" (hồ sơ) tách biệt để mô phỏng 2 máy — nếu mở 2 tab cùng 1 trình duyệt/hồ sơ, Firebase Anonymous Auth sẽ dùng chung phiên đăng nhập và làm sai lệch kết quả test (không phải lỗi của app, chỉ là đặc điểm cần lưu ý khi QC).
