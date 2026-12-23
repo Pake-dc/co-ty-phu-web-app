@@ -1,4 +1,16 @@
 const ico=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+{
+bank:'M2 9h20L12 3zM2 21h20M4 18h16M6 12v5m6-5v5m6-5v5',
+login:'M14 3h5q2 0 2 2v14q0 2-2 2h-5M3 12h12M10 7l5 5-5 5',
+plus:'M12 5v14M5 12h14',
+minus:'M5 12h14',
+pin:'M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+note:'M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h7M9 15l1-4 9-9 3 3-9 9z',
+reset:'M3 5v6h6M3 11a9 9 0 1 1 2 7',
+check:'M4 12l5 5L20 6',
+search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
+grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+list:'M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1',
+close:'M6 6l12 12M6 18L18 6',
 tien:'M20 8H5a2 2 0 0 1 0-4h12v4M3 6v12q0 2 2 2h15V8M20 12h-5v4h5',
 map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
 the:'M6 6L3 7l4 14 4-1M9 3h12v15H9zM13 10l2-2 2 2-2 3z',
@@ -18,9 +30,11 @@ try{Object.assign(prefs,JSON.parse(localStorage.getItem('txa-display')))}catch{}
 function apply(){
  const dark=prefs.theme==='dark';
  document.documentElement.dataset.theme=prefs.theme;
+ document.documentElement.toggleAttribute('data-large',prefs.size>16);
  document.documentElement.style.fontSize=prefs.size+'px';
  el('theme').innerHTML=ico(dark?'sun':'moon');
  el('theme').title=dark?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối';
+ el('theme').setAttribute('aria-label',el('theme').title);
  document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.size===prefs.size));
  try{localStorage.setItem('txa-display',JSON.stringify(prefs))}catch{}
 }
@@ -85,7 +99,7 @@ function highlightBalances(changedPage){
  balances=next;
 }
 function decorate(page,count,demo,room){
- const locationLabel=room?'Phòng '+room:demo?'Bàn mẫu':'Bàn trên máy';
+ const locationLabel=room?'Phòng '+room:demo?'Bàn mẫu':matchMedia('(max-width:480px)').matches?'Trên máy':'Bàn trên máy';
  el('pcount').textContent=locationLabel+' · '+count+' người';
  const panel=el('v').querySelector('#calc,.transfer');
  const changedPage=lastPage!==page||lastRoom!==room;
@@ -100,3 +114,8 @@ function decorate(page,count,demo,room){
  lastPage=page;
  lastRoom=room;
 }
+
+// Keep sticky controls below the actual header, including large text and iPad Split View.
+new ResizeObserver(([entry])=>{
+ document.documentElement.style.setProperty('--top',entry.target.offsetHeight+'px');
+}).observe(document.querySelector('header'));
