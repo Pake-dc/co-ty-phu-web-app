@@ -1,6 +1,6 @@
 # 003 — Khôi phục & Chuyển quyền Ngân hàng bằng PIN + Kiểm thử
 
-**Trạng thái:** Mới (chờ task 002 xong trước)
+**Trạng thái:** Chờ QC
 
 ## Yêu cầu gốc
 
@@ -39,7 +39,18 @@ Thực hiện thủ công, ghi kết quả vào mục Dev log bên dưới:
 
 ## Dev log (Dev — Codex)
 
-(Codex ghi lại đã sửa gì, file nào, kết quả 7 bước kiểm thử, có vướng mắc gì không.)
+- `app.js`: nhập PIN 4 số, gửi batch chứng thực và cập nhật `hostUid`, báo lỗi nếu PIN sai, tự nhận quyền từ `onSnapshot`. PIN gốc lưu trong bộ nhớ của tab; hộp thoại mời cho phép xem lại trong tab đó.
+- `firestore.rules`: tách hash PIN sang document `private/pin` và bắt buộc chứng thực đúng hash trong cùng batch. Đây là điều chỉnh so với spec để tránh người chơi sao chép hash từ document phòng công khai. Chỉ host hiện tại được cập nhật sổ; người chơi chỉ được đổi `hostUid` khi có chứng thực hợp lệ.
+- Kết quả kiểm thử bằng Chrome với 3 profile độc lập (A, B, C) và Firebase Auth/Firestore Emulator:
+  1. Đạt — A tạo phòng 4 người và ghi 3 dòng.
+  2. Đạt — B mở link, chọn ghế 1, thấy đúng 1.850$ và 3 dòng sổ. Giải mã QR ra đúng link.
+  3. Đạt — A cộng 75$, B nhận 1.925$ tự động.
+  4. Đạt — B đóng tab, mở lại đúng link, vào thẳng ghế 1.
+  5. Đạt — C nhập PIN đúng, nhận quyền ghi, A tự chuyển chỉ xem. C cộng 25$, A và B nhận 1.950$.
+  6. Đạt — C thử PIN sai trước khi nhận quyền, UI báo lỗi. Gọi trực tiếp Firestore đổi host với hash sai, đổi host không chứng thực, sửa sổ và đọc hash PIN đều bị `permission-denied`.
+  7. Đạt — `ok()` trả `true` ở cả A, B và C.
+- Toàn bộ lượt kiểm thử Emulator kết thúc với 0 lỗi Console và 0 lỗi JavaScript. Kiểm thử bằng trình duyệt tự động thao tác UI, chưa kiểm thử điện thoại vật lý. PIN 4 số giữ nguyên theo spec, chưa có giới hạn số lần thử.
+- Firebase thật đã thử đăng nhập Anonymous và đọc document phòng thành công, nhưng transaction tạo phòng theo schema mới bị `permission-denied`. CLI Firebase chưa đăng nhập nên chưa Publish Rules mới. Cần BA/QC kiểm tra lại sau khi triển khai Rules mới.
 
 ## QC (BA/QC — Claude Code)
 

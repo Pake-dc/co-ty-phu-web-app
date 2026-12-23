@@ -2,30 +2,59 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /rooms/{roomId} {
-      // Cho phép đọc trực tiếp phòng khi biết roomId (không cho liệt kê danh sách tất cả phòng)
+      function roomPath() {
+        return /databases/$(database)/documents/rooms/$(roomId);
+      }
+      function pinPath() {
+        return /databases/$(database)/documents/rooms/$(roomId)/private/pin;
+      }
+      function claimPath(hash) {
+        return /databases/$(database)/documents/rooms/$(roomId)/claims/$(hash);
+      }
+      function validClaim() {
+        let proof = getAfter(claimPath(get(pinPath()).data.pinHash));
+        return proof.data.uid == request.auth.uid && proof.data.at == request.time;
+      }
+      // Người chơi biết mã phòng có thể đọc sổ nhưng không thể đọc hash PIN.
       allow get: if request.auth != null;
       allow list: if false;
 
-      // Tạo phòng mới: người tạo phải đặt hostUid là chính uid của mình
+      // Tạo phòng và PIN trong cùng một transaction.
       allow create: if request.auth != null
+                    && request.resource.data.keys().hasOnly(['roomId', 'hostUid', 'dev', 'at', 'createdAt', 's'])
                     && request.resource.data.hostUid == request.auth.uid
-                    && request.resource.data.roomId == roomId;
+                    && request.resource.data.roomId == roomId
+                    && getAfter(pinPath()).data.pinHash.matches('^[a-f0-9]{64}$');
 
-      // Cập nhật phòng:
-      // 1. Chính Ngân hàng hiện tại (hostUid) cập nhật dữ liệu ván chơi
-      // 2. Hoặc người khác nhận quyền Ngân hàng khi cung cấp đúng claimPinHash == pinHash
       allow update: if request.auth != null && (
-        resource.data.hostUid == request.auth.uid
-        || (
-          request.resource.data.hostUid == request.auth.uid
-          && request.resource.data.claimPinHash == resource.data.pinHash
-          && request.resource.data.pinHash == resource.data.pinHash
-        )
+        (resource.data.hostUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dev', 'at', 's']))
+        || (request.resource.data.hostUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hostUid'])
+          && validClaim())
       );
+      allow delete: if request.auth != null && resource.data.hostUid == request.auth.uid;
 
-      // Chỉ Ngân hàng hiện tại mới được xóa phòng
-      allow delete: if request.auth != null
-                    && resource.data.hostUid == request.auth.uid;
+      match /private/pin {
+        allow read, update, delete: if false;
+        allow create: if request.auth != null
+                      && !exists(roomPath())
+                      && getAfter(roomPath()).data.hostUid == request.auth.uid
+                      && request.resource.data.keys().hasOnly(['pinHash'])
+                      && request.resource.data.pinHash.matches('^[a-f0-9]{64}$');
+      }
+
+      // Người nhận quyền phải biết hash để ghi đúng đường dẫn chứng thực.
+      // Dấu thời gian buộc chứng thực và đổi hostUid diễn ra trong cùng một batch.
+      match /claims/{hash} {
+        allow read, delete: if false;
+        allow create, update: if request.auth != null
+                              && hash == get(pinPath()).data.pinHash
+                              && request.resource.data.keys().hasOnly(['uid', 'at'])
+                              && request.resource.data.uid == request.auth.uid
+                              && request.resource.data.at == request.time
+                              && getAfter(roomPath()).data.hostUid == request.auth.uid;
+      }
     }
   }
 }

@@ -1,6 +1,6 @@
 # 001 — Cấu hình Firebase & Tạo phòng + QR Code
 
-**Trạng thái:** Mới
+**Trạng thái:** Chờ QC
 
 ## Yêu cầu gốc
 
@@ -58,7 +58,11 @@ Thêm logic tạo phòng khi Ngân hàng bấm "Tạo bàn mới" (`newDlg()`, d
 
 ## Dev log (Dev — Codex)
 
-(Codex ghi lại đã sửa gì, file nào, có vướng mắc gì không.)
+- Đã thêm Firebase compat 13.5.1, cấu hình sẵn có và qrcode-generator vào `index.html`; giữ nguyên `firebase-config.js`.
+- `app.js`: giới hạn 10 người chơi, hỗ trợ tự tạo phòng sau khi tạo bàn mới, tạo phòng từ tab Bàn, link mời, sao chép link, QR và PIN 4 số. Transaction kiểm tra trùng mã và tạo phòng nguyên tử.
+- Điều chỉnh bảo mật cùng task 003: `pinHash` lưu tại `rooms/{roomId}/private/pin`, document phòng giữ các trường công khai còn lại. Người chơi không thể đọc hash trực tiếp.
+- Đã chạy Chrome với Firebase Auth/Firestore Emulator: tạo bàn 4 người, đổi URL đúng mã phòng, giải mã ảnh QR ra chính xác link, PIN hiển thị đúng 4 số. Tạo bàn offline 10 người, nút thêm người thứ 11 bị chặn, tải lại trang giữ dữ liệu và `ok()` trả `true`.
+- Đã xác nhận Firebase thật đăng nhập Anonymous và đọc phòng được; transaction tạo phòng/PIN theo schema mới bị `permission-denied`. Chờ Publish `firestore.rules` mới lên Firebase Console để QC dự án thật.
 
 ## QC (BA/QC — Claude Code)
 

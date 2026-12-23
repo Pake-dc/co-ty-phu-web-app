@@ -68,23 +68,20 @@ Quy tắc cần giữ khi sửa code:
 
 ## Lưu và đồng bộ
 
-- Ván lưu trong `localStorage`, khóa `tau-xuyen-a-2`. Xóa khóa này để về bàn mẫu.
-- **Nhiều máy cùng lúc chỉ chạy khi app nằm trong Claude**, vì đang dùng `window.claude`. Chạy ngoài Claude thì app tự lưu trên một máy, các phần khác vẫn dùng bình thường.
+- Bàn offline lưu trong `localStorage`, khóa `tau-xuyen-a-2`. Xóa khóa này để về bàn mẫu.
+- Phòng online dùng Firebase Anonymous Auth và Cloud Firestore. Mỗi phòng có link `?room=XXXXXX` và mã QR để mời người chơi.
+- Dữ liệu cục bộ của phòng và ghế người chơi lưu theo từng mã phòng, ở khóa `tau-xuyen-a-room-XXXXXX` và `tau-xuyen-a-room-XXXXXX-me`.
+- `connect()` đăng nhập ẩn danh và nghe `onSnapshot`. `send()` / `flush()` gửi sổ với `{merge:true}`. `got()` nhận sổ và xác định quyền Ngân hàng từ `hostUid`.
+- Document `rooms/{roomId}` chứa `roomId`, `hostUid`, `dev`, `at`, `createdAt`, `s`. Hash PIN lưu riêng ở `rooms/{roomId}/private/pin`. Firestore Rules chặn người chơi đọc hash và yêu cầu chứng thực đúng PIN trong cùng batch cập nhật `hostUid`.
+- PIN gốc chỉ hiện cho Ngân hàng trong tab đã tạo phòng hoặc nhập PIN để nhận quyền. Hãy lưu lại PIN trước khi đóng hoặc tải lại tab.
 
-### Nối Firebase
+### Thiết lập Firebase
 
-Phần đồng bộ nằm gọn trong `app.js`, mục `đồng bộ`: `send`, `flush`, `got`, `connect`. Chỉ có hai chỗ chạm vào nơi lưu:
-
-- `ref.set({dev, at, s})`: máy Ngân hàng gửi sổ. `s` là `JSON.stringify(S)`, `dev` là mã của máy đang giữ Ngân hàng.
-- `ref.onSnapshot(got, lỗi)`: mọi máy nhận sổ mới.
-
-Việc cần làm:
-
-1. Trong `connect()`, tạo `ref` có `set` và `onSnapshot` gọi sang Realtime Database, ví dụ ở đường dẫn `phong/<mã phòng>`.
-2. `got` cần nhận `{exists, data(), metadata: {fromCache, hasPendingWrites}}`.
-3. Đặt `canW` là `true` với máy được ghi, `false` với người chơi.
-4. Viết Firebase Rules để chỉ tài khoản giữ Ngân hàng ghi được. Ẩn nút trên giao diện không phải là bảo mật.
-5. Thêm mã phòng vào link mời. Hiện app chỉ có một bàn chung.
+1. Trong Firebase Console, bật Authentication → Sign-in method → Anonymous.
+2. Tạo Firestore Database nếu chưa có. Trong tab Rules, dán nội dung `firestore.rules` hiện tại và bấm Publish.
+3. App sử dụng cấu hình trong `firebase-config.js`.
+4. Mở app qua HTTPS (GitHub Pages) hoặc localhost để tạo phòng, dùng QR và tính hash PIN. Có thể mở file `index.html` trực tiếp để chơi offline.
+5. Mở link phòng trên một trình duyệt khác để thử đồng bộ. Gõ `ok()` trong Console để kiểm tra sổ.
 
 ## Đưa lên GitHub Pages
 

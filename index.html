@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Tàu Xuyên Á</title>
+<link rel="icon" href="data:,">
 <meta name="claude:search" content="Sổ Ngân hàng cho bàn cờ Tàu Xuyên Á, một dạng cờ tỷ phú 54 ô hình lục giác chơi trên bàn thật. Người giữ Ngân hàng bấm máy tính, cộng trừ tiền từng người, ghi chủ đất và Hotel, tra 81 thẻ, xem tiền mặt cộng giá trị đất và lịch sử thu chi. Nền xanh mòng két, thẻ màu kem, viền vàng, dùng trên điện thoại và iPad. Người chơi mở cùng trang để xem tiền, đất và thẻ của mình, không sửa được.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -19,7 +20,13 @@ input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1.5px sol
 label{display:block;font-size:14px;font-weight:600}label>input,label>select,label>textarea{margin-top:4px;font-weight:500}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style>
+<script defer src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+<script defer src="firebase-config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</head><body>
 <style>
 header{background:var(--deep);color:var(--cream);padding:8px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
 header h1{font-size:19px;font-weight:800;white-space:nowrap}header p{font-size:14px;text-align:right;color:#c9dcdd}
@@ -95,5 +102,5 @@ dialog>form,dialog>div{display:grid;gap:12px}
 </style>
 <div id="demo"></div><div id="v"></div></main>
 <dialog id="dlg"></dialog><div id="toast" role="status" aria-live="polite"></div>
-<script src="data.js"></script><script src="app.js"></script>
+<script defer src="data.js"></script><script defer src="app.js"></script>
 </body></html>

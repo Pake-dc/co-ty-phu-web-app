@@ -1,6 +1,6 @@
 # 002 — Đồng bộ Realtime & Chọn người chơi khi vào phòng
 
-**Trạng thái:** Mới (chờ task 001 xong trước)
+**Trạng thái:** Chờ QC
 
 ## Yêu cầu gốc
 
@@ -60,7 +60,10 @@ Trong `boot()` (dòng ~293) hoặc đầu `connect()`, trước khi làm gì kh�
 
 ## Dev log (Dev — Codex)
 
-(Codex ghi lại đã sửa gì, file nào, có vướng mắc gì không.)
+- `app.js`: bỏ toàn bộ tham chiếu `window.claude`, kết nối Firestore theo `?room=`, xác định quyền bằng `hostUid`, ghi sổ với `{merge:true}`, lưu dữ liệu và ghế riêng theo mã phòng. Giữ cấu trúc sổ v2 và logic `write()`, `ok()`, `revoke()`.
+- Chrome với hai profile độc lập và Firebase Emulator: máy A ghi 3 dòng, máy B nhận đúng sổ và chọn ghế 1; máy A ghi thêm, máy B nhận ngay mà không tải lại; đóng/mở tab B giữ đúng ghế, tải lại tab A vẫn có quyền ghi. `ok()` đều trả `true`.
+- Kiểm tra thêm: Ngân hàng tải lại tab ngay sau khi ghi dòng mới vẫn khôi phục và gửi sổ; tạo phòng thứ hai không đổi sổ phòng đầu và ghế của B được nhớ riêng.
+- Chờ QC trên Firebase thật sau khi Publish Rules mới.
 
 ## QC (BA/QC — Claude Code)
 
