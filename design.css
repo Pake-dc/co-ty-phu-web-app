@@ -283,3 +283,16 @@ dialog[open]>.quick{gap:9px}
 @keyframes panelIn{from{opacity:.25;transform:translateY(14px) scale(.985)}}
 @keyframes alertIn{25%{transform:translateX(-4px)}65%{transform:translateX(3px)}}
 @keyframes turn{to{transform:rotate(1turn)}}
+/* Thẻ người chơi gọn hơn trên màn rộng: bỏ icon, tên to, nút +/- tròn nhỏ cạnh tên. */
+@media(min-width:700px){
+#ps .p{grid-template:"name actions" auto "stats stats" auto "bar bar" auto/1fr auto!important;padding:13px 16px;gap:4px 10px}
+#ps .p .nm{grid-area:name!important;min-height:0}
+#ps .p .nm .paw{display:none}
+#ps .p .nm span{font-size:1.15rem;font-weight:800;letter-spacing:-.02em}
+#ps .p .nm u{display:none}
+#ps .p .pm{grid-area:actions!important;display:flex;gap:6px;align-self:start;align-items:center}
+#ps .p .pm button{width:34px;height:34px;min-height:0;border-radius:50%;font-size:1.05rem;padding:0}
+#ps .p .pm .d{width:auto;border-radius:16px;padding:0 12px;font-size:.78rem}
+#ps .p dl{grid-area:stats!important;font-size:.88rem}
+#ps .p .bar{grid-area:bar!important}
+}
