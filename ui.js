@@ -1,0 +1,53 @@
+const ico=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+{
+train:'M5 16V6Q5 3 9 3H15Q19 3 19 6V16Q19 18 17 18H7Q5 18 5 16M5 11H19M12 4V11M8 15h.1M16 15h.1M8 18l-3 3M16 18l3 3',
+tien:'M20 8H5a2 2 0 0 1 0-4h12v4M3 6v12q0 2 2 2h15V8M20 12h-5v4h5',
+dat:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
+the:'M6 6L3 7l4 14 4-1M9 3h12v15H9zM13 10l2-2 2 2-2 3z',
+so:'M5 5q0-2 3-2h11v18H8q-3 0-3-3zM5 18q0-2 3-2h11M9 7h6M9 10h4',
+ban:'M4 7h6m4 0h6M4 17h10m4 0h2M10 5h4v4h-4zM14 15h4v4h-4z',
+ca:'M2 20v-1q0-5 6-5t6 5v1M8 4a4 4 0 1 0 .01 0M16 5q6 3 0 6M17 14q5 1 5 6',
+toi:'M5 20q0-6 7-6t7 6M12 4a4 4 0 1 0 .01 0',
+moon:'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z',
+sun:'M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+swap:'M3 7h17l-4-4M21 17H4l4 4',
+calc:'M5 3h14v18H5zM9 7h6M9 11h.2m3 0h.2m3 0h.2M9 14h.2m3 0h.2m3 0v3M9 17h.2m3 0h.2',
+next:'M9 6l6 6-6 6'
+}[k]+'"/></svg>';
+const el=id=>document.getElementById(id);
+el('logo').innerHTML=ico('train');
+let prefs={theme:'light',size:16};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('txa-display')))}catch{}
+function apply(){
+ const dark=prefs.theme==='dark';
+ document.documentElement.dataset.theme=prefs.theme;
+ document.documentElement.style.fontSize=prefs.size+'px';
+ el('theme').innerHTML=ico(dark?'sun':'moon');
+ el('theme').title=dark?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối';
+ document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.size===prefs.size));
+ try{localStorage.setItem('txa-display',JSON.stringify(prefs))}catch{}
+}
+el('theme').onclick=()=>{prefs.theme=prefs.theme==='dark'?'light':'dark';apply()};
+el('type').onclick=()=>{el('sizes').hidden=!el('sizes').hidden;el('type').setAttribute('aria-expanded',!el('sizes').hidden)};
+document.addEventListener('click',e=>{
+ if(e.target.dataset.size){prefs.size=+e.target.dataset.size;apply()}
+ if(!e.target.closest('#type')&&!el('sizes').hidden)el('type').click()
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('sizes').hidden)el('type').click()});
+apply();
+let lastPage='';
+function decorate(page,count,demo,canCreate,room,readOnly,watching){
+ el('title').textContent={tien:'Quản lý giao dịch',ban:'Cài đặt bàn chơi',the:'Kho thẻ',dat:'Bản đồ tài sản',so:'Lịch sử giao dịch',toi:'Tài sản của tôi',ca:'Tổng quan bàn chơi'}[page];
+ el('status').textContent=room?'Phòng '+room:demo?'Bàn mẫu':'Bàn trên máy';
+ el('count').textContent=count+' người chơi';
+ el('viewHint').textContent=readOnly?(watching?'Chỉ xem · Dữ liệu do ngân hàng cập nhật':'Xem thử · Người chơi chỉ có quyền xem'):page==='tien'?'Chạm + hoặc − để ghi nhanh cho một người.':'';
+ el('hero').classList.toggle('mini',page!=='tien');
+ if(lastPage!==page){
+  lastPage=page;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) el('v').animate([{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:230,easing:'ease-out'})
+ }
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-a="fold"]')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ requestAnimationFrame(()=>el('calc')?.animate([{opacity:.55,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'}))
+ }
+},true)
