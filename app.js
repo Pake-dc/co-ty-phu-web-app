@@ -222,12 +222,14 @@ const prow=n=>{const T=TILES[n],o=S.own[n];return`<button class="li" data-a="til
 const XY={1:[545,1610],10:[140,866],19:[540,118],28:[1460,118],37:[1860,866],46:[1455,1610]};
 {const g=(a,b,p,q)=>{const k=b-a;for(let i=0;i<=k;i++)XY[a+i]=[p[0]+(q[0]-p[0])*i/k,p[1]+(q[1]-p[1])*i/k]};
  g(2,9,[499,1530],[173,968]);g(11,18,[173,764],[499,201]);g(20,27,[675,99],[1325,99]);g(29,36,[1501,201],[1827,764]);g(38,45,[1827,968],[1501,1530]);g(47,54,[1325,1633],[675,1633])}
-function vDat(){
+const DECKS=Object.keys(TILES).map(Number).filter(n=>TILES[n].k==='C');
+function vMap(){
   const sold=PROP.filter(n=>S.own[n]),L=PROP.filter(n=>lf===''||(lf==='0'?!S.own[n]:S.own[n]?.o===+lf-1));
   return`<div class="two"><div id="map"><svg viewBox="0 0 2000 1733" role="group" aria-label="Bàn cờ 54 ô" font-family="Montserrat,sans-serif"><image href="board.webp" width="2000" height="1733"/>
   <circle cx="1000" cy="866" r="322" fill="#102c3b" opacity=".92"/><g text-anchor="middle" fill="#fffcf1"><text x="1000" y="800" font-size="110" font-weight="800">${sold.length}/33</text><text x="1000" y="870" font-size="46" font-weight="600">đã có chủ</text><text x="1000" y="985" font-size="42" font-weight="600" fill="#f0bb62">${ro()?'Chạm ô để xem':'Chạm ô để ghi'}</text></g>
   ${sold.map(n=>{const o=S.own[n],[x,y]=XY[n],c=COL[o.o%12];return`<g transform="translate(${x} ${y})"><circle r="37" fill="${c}" stroke="#fffcf1" stroke-width="7"/><text text-anchor="middle" y="14" font-size="40" font-weight="800" fill="#fff">${esc(nm(o.o)[0])}</text>${o.l?`<g transform="translate(34 -34)"><circle r="23" fill="#f0bb62" stroke="#102c3b" stroke-width="4"/><text text-anchor="middle" y="10" font-size="29" font-weight="800" fill="#102c3b">${o.l>4?'R':o.l}</text></g>`:''}</g>`}).join('')}
-  ${PROP.map(n=>`<circle class="hit" data-a="tile" data-v="${n}" cx="${XY[n][0]}" cy="${XY[n][1]}" r="56"><title>Ô ${pad(n)} ${esc(tn(n))}</title></circle>`).join('')}</svg></div>
+  ${PROP.map(n=>`<circle class="hit" data-a="tile" data-v="${n}" cx="${XY[n][0]}" cy="${XY[n][1]}" r="56"><title>Ô ${pad(n)} ${esc(tn(n))}</title></circle>`).join('')}
+  ${DECKS.map(n=>`<circle class="hit" data-a="deckhit" data-v="${TILES[n].d}" cx="${XY[n][0]}" cy="${XY[n][1]}" r="56"><title>Ô ${pad(n)} ${esc(tn(n))}</title></circle>`).join('')}</svg></div>
   <div class="card"><label>Xem<select id="lf">${opt('','Tất cả 33 tài sản',lf)+opt('0','Chưa có chủ',lf)+act().map(i=>opt(i+1,'Của '+nm(i),lf)).join('')}</select></label><div class="list">${L.map(prow).join('')||'<p>Không có tài sản nào.</p>'}</div></div></div>`;
 }
 const chips=(a,L)=>`<div class="chips">${L.map(i=>`<button type="button" data-a="${a}" data-v="${i}">${paw(i)}${esc(nm(i))}</button>`).join('')}</div>`;
@@ -261,9 +263,10 @@ const cchip=c=>`<button class="deck chip" style="background:${dcol(c.id)};${c.of
 const cbtn=(c,sm)=>`<button class="deck" style="background:${dcol(c.id)};${c.off?'opacity:.55':''}" data-a="card" data-v="${esc(c.id)}"><b>${esc(c.id)} · ${esc(c.n)}${c.off?' (đang ẩn)':''}</b><span>${esc(c.d)}</span>${!sm&&holder(c.id)!==null?`<b>${esc(nm(holder(c.id)))} đang giữ</b>`:''}</button>`;
 const heldAll=()=>S.players.flatMap(p=>p.hold);
 const clist=()=>{const q=cq.trim().toLowerCase();return S.cards.filter(c=>!(ro()&&c.off)).filter(c=>q?(c.id+' '+c.n+' '+c.d).toLowerCase().includes(q):c.id.startsWith(dk)).map(c=>cbtn(c)).join('')||'<p style="color:var(--ink)">Không tìm thấy thẻ.</p>'};
-function vThe(){const R=ro(),H=heldAll();
+function vThe(asDialog){const R=ro(),H=heldAll();
   return`<div class="two" style="margin-bottom:12px"><div class="card"><h2>Tra thẻ</h2><div class="row">${Object.entries(DECK).map(([k,[n,c]])=>`<button data-a="deck" data-v="${k}" aria-pressed="${dk===k}" style="flex:1 1 90px;border-color:${c};${dk===k?`background:${c};color:#fff`:`color:${c}`}">${n}</button>`).join('')}</div><label>Tìm theo số, tên hoặc nội dung<input id="cq" type="search" placeholder="Ví dụ: CH05, sân bay" value="${esc(cq)}"></label>${R?'<p class="soft">Chỉ Ngân hàng được thêm hoặc sửa thẻ.</p>':'<div class="row"><button data-a="cedit" data-v="">Thêm thẻ</button><button data-a="creset">Khôi phục 81 thẻ gốc</button></div>'}</div>
-  <div class="card"><h2>Thẻ đang giữ (${H.length})</h2>${S.players.filter(p=>p.hold.length).map(p=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${paw(p.id)}<b>${esc(p.name)}</b>${p.hold.map(c=>`<button data-a="card" data-v="${esc(c)}" style="background:${dcol(c)};color:#fff;border:0;padding:4px 12px">${esc(c)}</button>`).join('')}</div>`).join('')||'<p class="soft">Chưa ai giữ thẻ nào.</p>'}${R||!H.length?'':'<button class="go" data-a="backall">Thu hồi toàn bộ thẻ đang giữ</button><p class="soft">Dùng khi rút trúng thẻ hủy mọi hiệu ứng, hoặc khi chơi lại.</p>'}</div></div><div class="cards" id="cl">${clist()}</div>`}
+  ${asDialog?'':`<div class="card"><h2>Thẻ đang giữ (${H.length})</h2>${S.players.filter(p=>p.hold.length).map(p=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${paw(p.id)}<b>${esc(p.name)}</b>${p.hold.map(c=>`<button data-a="card" data-v="${esc(c)}" style="background:${dcol(c)};color:#fff;border:0;padding:4px 12px">${esc(c)}</button>`).join('')}</div>`).join('')||'<p class="soft">Chưa ai giữ thẻ nào.</p>'}${R||!H.length?'':'<button class="go" data-a="backall">Thu hồi toàn bộ thẻ đang giữ</button><p class="soft">Dùng khi rút trúng thẻ hủy mọi hiệu ứng, hoặc khi chơi lại.</p>'}</div>`}</div><div class="cards" id="cl">${clist()}</div>${asDialog?'<button data-a="close">Đóng</button>':''}`}
+function deckDlg(k){dk=k;cq='';show(vThe(true))}
 function cardDlg(id){const c=S.cards.find(c=>c.id===id),h=holder(id);
   show(`<div class="deck" style="background:${dcol(id)}"><b>${esc(id)}</b><h2>${esc(c.n)}</h2><p>${esc(c.d)}</p></div>${ro()?`<p>${h===null?'Không ai đang giữ thẻ này.':`<b>${esc(nm(h))}</b> đang giữ thẻ này.`}</p><button data-a="close">Đóng</button>`:`<p><b>Ai đang giữ thẻ này?</b></p><div class="chips"><button data-a="hold" data-v="${esc(id)}|" aria-pressed="${h===null}">Không ai</button>${act().map(i=>`<button data-a="hold" data-v="${esc(id)}|${i}" aria-pressed="${h===i}">${paw(i)}${esc(nm(i))}</button>`).join('')}</div><div class="row"><button class="go" data-a="cpay" data-v="${esc(id)}">Ghi tiền theo thẻ</button><button data-a="cedit" data-v="${esc(id)}">Sửa thẻ</button><button data-a="close">Đóng</button></div>`}`)}
 function cedit(id){const c=id?S.cards.find(c=>c.id===id):null,next=k=>k+pad(Math.max(0,...S.cards.filter(c=>c.id.startsWith(k)).map(c=>+c.id.replace(/\D/g,'')))+1);
@@ -463,7 +466,7 @@ dlg.addEventListener('submit',async e=>{
   delete form.dataset.pending;form.querySelectorAll('button').forEach(b=>b.disabled=false);
   if(result)form.querySelector('#de').textContent=result;else{dlg.close();draw()}
 });
-const NAV=()=>ro()?[['toi','Của tôi'],['ca','Cả bàn'],['dat','Đất'],['the','Thẻ'],['so','Sổ']]:[['tien','Tiền'],['dat','Đất'],['the','Thẻ'],['so','Sổ'],['ban','Bàn']];
+const NAV=()=>ro()?[['toi','Của tôi'],['ca','Cả bàn'],['map','Bản đồ'],['so','Sổ']]:[['tien','Tiền'],['map','Bản đồ'],['so','Sổ'],['ban','Bàn']];
 function draw(){
   const foc=document.activeElement,fk=foc?.dataset?.a&&!dlg.open?`#v [data-a="${foc.dataset.a}"][data-v="${CSS.escape(foc.dataset.v||'')}"]`:null,sx=$('.pre')?.scrollLeft||0;
   if(!NAV().some(x=>x[0]===tab))tab=NAV()[0][0];
@@ -475,12 +478,12 @@ function draw(){
   }
   $('#bk').innerHTML=mode==='bank'?`<span class="sw" role="group" aria-label="Vai đang xem"><button data-a="role" data-v="bank" aria-pressed="${!ro()}">Ngân hàng</button><button data-a="role" data-v="player" aria-pressed="${ro()}">Người chơi</button></span>`:`<span>Ngân hàng: ${esc(bn())}</span>${roomId&&ready?'<button data-a="claim">Nhận quyền bằng PIN</button>':''}`;
   $('#demo').innerHTML=roomId&&netErr?`<div class="warn"><span>${esc(netErr)}</span></div>`:roomId&&!ready?`<div class="warn"><span>${esc(liveTxt())}</span></div>`:mode==='watch'&&demo&&ready?'<div class="warn"><span>Ngân hàng chưa mở bàn. Đây là bàn mẫu.</span></div>':mode==='watch'&&netErr?`<div class="warn"><span>${esc(netErr)}</span></div>`:'';
-  $('#v').innerHTML=roomId&&!ready?'<div class="card"><p>Đang chờ dữ liệu phòng.</p></div>':{tien:vTien,dat:vDat,the:vThe,so:vSo,ban:vBan,toi:vToi,ca:vCa}[tab]();
+  $('#v').innerHTML=roomId&&!ready?'<div class="card"><p>Đang chờ dữ liệu phòng.</p></div>':{tien:vTien,map:vMap,so:vSo,ban:vBan,toi:vToi,ca:vCa}[tab]();
   decorate(tab,act().length,demo,demo&&!ro()&&!roomId,roomId,ro(),mode==="watch");if($('.pre'))$('.pre').scrollLeft=sx;if(fk)$(fk)?.focus({preventScroll:true});save();
 }
 const go=t=>{if(dlg.open){if(dlg.querySelector('form[data-pending]'))return;dlg.close()}tab=t;draw();scrollTo(0,0)};
 const redoWho=(i,m,e)=>{draw();whoDlg(i);toast(m,e?.i)};
-const VIEW=new Set(['close','who','tile','deck','card','hist','more','role','me','claim','seat']);
+const VIEW=new Set(['close','who','tile','deck','deckhit','card','hist','more','role','me','claim','seat']);
 const A={
   fold:()=>{fold=!fold;draw()},role:v=>{tel.textContent='';if(mode!=='bank')return;role=v;if(v==='player'&&me===null&&S.bank.who!=='x')me=S.bank.who;tab=v==='player'?'toi':'tien';draw();scrollTo(0,0)},
   me:v=>{me=v===''?null:+v;if(mode==='watch')role='player';rememberSeat(v);draw();scrollTo(0,0)},seat:chooseSeat,claim:claimDlg,invite:inviteDlg,online:onlineDlg,
@@ -511,7 +514,7 @@ const A={
   free:v=>{const o=S.own[cur];deal(v>0?`${nm(o.o)} được xây miễn phí ở ${tn(cur)}`:`${tn(cur)} mất 1 cấp`,{},[setOwn(cur,o.o,o.l+ +v)])},
   move:v=>{const o=S.own[cur],a=price();deal(`${tn(cur)} sang tên cho ${nm(v)}`,{[v]:-a,[o.o]:a},[setOwn(cur,+v,o.l)])},
   rent:v=>{const o=S.own[cur],T=TILES[cur];reset();why='Tiền thuê';note=tn(cur);dlg.close();if(T.k==='S'){route.from=String(v);route.to=String(o.o);route.open=true;ex=rent(cur)+'×';go('tien');toast(`Nhập tổng điểm xúc xắc để tính tiền thuê`)}else{route.from=String(v);route.to=String(o.o);ex=String(rent(cur))};go('tien')},
-  deck:v=>{dk=v;cq='';draw()},card:v=>cardDlg(v),cedit:v=>cedit(v),
+  deck:v=>{dk=v;cq='';if(dlg.open&&dlg.querySelector('#cl'))show(vThe(true));else draw()},deckhit:v=>deckDlg(v),card:v=>cardDlg(v),cedit:v=>cedit(v),
   cpay:v=>{const c=S.cards.find(c=>c.id===v);reset();route.manual=true;fold=false;why='Thẻ';note=`${c.id} ${c.n}`.slice(0,60);dlg.close();go('tien')},
   coff:v=>{for(const L of[S.cards,LIB]){const c=L.find(c=>c.id===v);if(c)c.off=!c.off}dlg.close();draw()},
   cdel:v=>ask(`Xóa thẻ ${esc(v)}?`,'<p>Thẻ sẽ mất khỏi kho. Các dòng đã ghi trong sổ vẫn còn.</p>','Xóa thẻ',()=>{S.cards=S.cards.filter(c=>c.id!==v);LIB=LIB.filter(c=>c.id!==v);write(`Xóa thẻ ${v}`,{},[],holder(v)===null?{}:{t:give([v],null)})}),

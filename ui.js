@@ -1,6 +1,6 @@
 const ico=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+{
 tien:'M20 8H5a2 2 0 0 1 0-4h12v4M3 6v12q0 2 2 2h15V8M20 12h-5v4h5',
-dat:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
+map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
 the:'M6 6L3 7l4 14 4-1M9 3h12v15H9zM13 10l2-2 2 2-2 3z',
 so:'M5 5q0-2 3-2h11v18H8q-3 0-3-3zM5 18q0-2 3-2h11M9 7h6M9 10h4',
 ban:'M4 7h6m4 0h6M4 17h10m4 0h2M10 5h4v4h-4zM14 15h4v4h-4z',
@@ -85,7 +85,7 @@ function highlightBalances(changedPage){
  balances=next;
 }
 function decorate(page,count,demo,canCreate,room,readOnly,watching){
- el('title').textContent={tien:'Quản lý giao dịch',ban:'Cài đặt bàn chơi',the:'Kho thẻ',dat:'Bản đồ tài sản',so:'Lịch sử giao dịch',toi:'Tài sản của tôi',ca:'Tổng quan bàn chơi'}[page];
+ el('title').textContent={tien:'Quản lý giao dịch',ban:'Cài đặt bàn chơi',map:'Bản đồ tài sản & thẻ bài',so:'Lịch sử giao dịch',toi:'Tài sản của tôi',ca:'Tổng quan bàn chơi'}[page];
  el('status').textContent=room?'Phòng '+room:demo?'Bàn mẫu':'Bàn trên máy';
  el('count').textContent=count+' người chơi';
  el('pcount').textContent='· '+count+' người chơi';
