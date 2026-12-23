@@ -244,11 +244,15 @@ dialog[open]>.quick{gap:9px}
 .li.atlasRow{grid-template-columns:44px minmax(0,1fr) auto;gap:10px}
 .li.atlasRow img{width:44px;height:44px;border-radius:10px;object-fit:cover}
 .tileArt{width:100%;max-height:170px;object-fit:cover;border-radius:14px;margin-bottom:10px;display:block}
-.deckArt{width:150px;max-width:60%;height:auto;object-fit:contain;border-radius:12px;margin:0 auto 10px;display:block;box-shadow:0 6px 18px #00000030}
-div.deck:has(.deckArt) b,div.deck:has(.deckArt) h2,div.deck:has(.deckArt) p{text-align:center}
-button.deck{display:grid;grid-template-columns:52px 1fr;column-gap:10px}
-button.deck .cardArt{width:52px;height:74px;object-fit:cover;border-radius:8px;grid-row:1/4;align-self:center;box-shadow:0 2px 6px #00000025}
-button.deck .cardArt~*{grid-column:2;min-width:0}
+.deckArt{width:220px;max-width:72%;height:auto;object-fit:contain;border-radius:14px;margin:0 auto 14px;display:block;box-shadow:0 10px 30px #00000038}
+.deckArt.big{width:260px}
+.addLandPick{display:flex;gap:12px;align-items:center}
+.addLandPick img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none}
+.addLandPick .f2{flex:1;min-width:0}
+.cards{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+button.deck.cardOnly{display:block;padding:0;border:0;background:none;border-radius:12px;position:relative;overflow:hidden}
+button.deck.cardOnly .cardArt{width:100%;height:auto;display:block;border-radius:12px;box-shadow:0 4px 14px #00000030}
+button.deck.cardOnly .tag{position:absolute;left:6px;right:6px;bottom:6px;background:#102c3be0;color:#fff;font-size:.72rem;font-weight:600;padding:5px 8px;border-radius:8px;text-align:center;line-height:1.25}
 
 /* Thanh công cụ và bố cục chung */
 #pcount{display:block;color:var(--soft);font-size:.73rem;letter-spacing:0;font-weight:500;margin-top:2px}
