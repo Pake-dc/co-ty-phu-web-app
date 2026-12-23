@@ -94,7 +94,7 @@ em{font-style:normal;font-size:.82rem;background:var(--light);color:var(--teal);
 #calc .cm button,#note{font-size:.9rem}
 dialog{padding:24px}
 dialog::backdrop{backdrop-filter:blur(5px);background:#06173380}
-dialog[open],#sizes,#toast:not(:empty){animation:appear .22s ease-out}
+#sizes{animation:appear .22s ease-out}
 @keyframes appear{from{transform:translateY(10px);opacity:0}}
 .deck{padding:18px;gap:10px;font-size:.92rem;border-radius:16px;background-image:linear-gradient(135deg,#ffffff15,transparent)!important}
 .deck b{font-size:1rem}
@@ -179,8 +179,7 @@ main{padding-bottom:calc(var(--footer) + 28px)}
 #viewHint{font-size:.73rem;max-width:53%}
 dialog{max-height:calc(100dvh - var(--footer) - 20px);margin:auto auto calc(var(--footer) + 6px);width:min(100%,540px);border-radius:22px 22px 12px 12px}
 dialog[open]>nav{display:grid;gap:3px}
-dialog[open]{animation:none}
-dialog[open]>.quick{gap:9px;animation:appear .16s ease-out}
+dialog[open]>.quick{gap:9px}
 #toast{top:max(8px,env(safe-area-inset-top));font-size:.86rem}
 }
 @media(max-width:699px){
@@ -251,3 +250,36 @@ dialog[open]>.quick{gap:9px;animation:appear .16s ease-out}
 #keys button:not(.op):hover{background:var(--sand);color:var(--ink)}
 #keys .op:hover:not([data-v="="]){background:var(--light);color:var(--teal)}
 .transfer{scroll-margin-bottom:10px}
+
+/* Chuyển động theo thao tác, giữ cố định thanh điều hướng trong hộp thoại. */
+@media (prefers-reduced-motion:no-preference){
+  header nav button.moving{position:relative;isolation:isolate;background:transparent}
+  header nav button.moving::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;
+    background:var(--light);transform-origin:left;pointer-events:none;
+    animation:tabSlide .3s cubic-bezier(.2,.8,.25,1);
+  }
+  header nav button.moving svg,#theme svg{animation:iconLift .32s ease-out}
+  .bar{transform-origin:left}
+  dialog[open]::backdrop{animation:dim .22s ease-out}
+  dialog[open]>:is(form,div):not(#toast){animation:panelIn .26s cubic-bezier(.2,.8,.25,1)}
+  dialog [data-pending] .go::before{
+    content:"";display:inline-block;width:.85em;height:.85em;margin-right:8px;
+    border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+    vertical-align:-.12em;animation:turn .7s linear infinite;
+  }
+  .err:not(:empty){animation:alertIn .25s ease-out}
+  .wallet::after{transition:transform .45s ease-out}
+  @media(hover:hover){
+    .wallet:hover::after{transform:translate(-12px,8px)}
+    .p .nm:hover .paw{transform:rotate(-7deg) scale(1.08)}
+    .paw,.p .nm u{transition:transform .2s ease-out}
+    .p .nm:hover u{transform:translateX(3px)}
+  }
+}
+@keyframes tabSlide{from{transform:translateX(var(--offset)) scaleX(var(--ratio))}}
+@keyframes iconLift{0%{transform:scale(.8)}55%{transform:scale(1.13)}}
+@keyframes dim{from{opacity:0}}
+@keyframes panelIn{from{opacity:.25;transform:translateY(14px) scale(.985)}}
+@keyframes alertIn{25%{transform:translateX(-4px)}65%{transform:translateX(3px)}}
+@keyframes turn{to{transform:rotate(1turn)}}

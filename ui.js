@@ -34,7 +34,58 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('sizes').hidden)el('type').click()});
 apply();
-let lastPage='';
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const easeOut='cubic-bezier(.2,.8,.25,1)';
+let lastPanel, lastPage='', lastRoom, balances=new Map();
+
+function slideTab(origin,button){
+ if(!origin||reducedMotion.matches)return;
+ const target=button.getBoundingClientRect();
+ if(!target.width||Math.abs(origin.top-target.top)>10)return;
+ button.style.setProperty('--offset',(origin.left-target.left)+'px');
+ button.style.setProperty('--ratio',origin.width/target.width);
+ button.classList.add('moving');
+}
+
+function animateNotice(notice){
+ if(reducedMotion.matches)return;
+ notice.getAnimations().forEach(animation=>animation.cancel());
+ notice.animate([
+  {opacity:0,transform:'translateY(-12px) scale(.96)'},
+  {opacity:1,transform:'none'}
+ ],{duration:250,easing:easeOut});
+}
+
+function enterPage(){
+ const panels=el('v').querySelectorAll('#ps > .p, .all > .card, .two > *, .money > .transfer, #calc, #cl > :nth-child(-n+6)');
+ const items=panels.length?panels:el('v').children;
+ Array.from(items).forEach((item,index)=>{
+  item.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],
+   {duration:280,delay:Math.min(index,5)*30,easing:easeOut,fill:'backwards'});
+ });
+ el('v').querySelectorAll('.bar').forEach(bar=>{
+  bar.animate([{scale:'0 1'},{scale:'1 1'}],{duration:480,easing:easeOut});
+ });
+}
+
+function highlightBalances(changedPage){
+ const next=new Map();
+ for(const block of el('v').querySelectorAll('[data-cash]')){
+  const id=block.dataset.player;
+  const value=Number(block.dataset.cash);
+  next.set(id,value);
+  const delta=value-balances.get(id);
+  if(!delta||changedPage||reducedMotion.matches)continue;
+  const card=block.closest('.p,.card');
+  const amount=block.querySelector('strong,dd:last-child');
+  const accent=delta>0?'var(--ok)':'var(--bad)';
+  card.animate([{boxShadow:'0 0 0 2px '+accent},{boxShadow:'var(--shadow)'}],
+   {duration:850,easing:'ease-out'});
+  amount.animate([{translate:delta>0?'0 5px':'0 -5px',opacity:.55},{translate:'0 0',opacity:1}],
+   {duration:300,easing:easeOut});
+ }
+ balances=next;
+}
 function decorate(page,count,demo,canCreate,room,readOnly,watching){
  el('title').textContent={tien:'Quản lý giao dịch',ban:'Cài đặt bàn chơi',the:'Kho thẻ',dat:'Bản đồ tài sản',so:'Lịch sử giao dịch',toi:'Tài sản của tôi',ca:'Tổng quan bàn chơi'}[page];
  el('status').textContent=room?'Phòng '+room:demo?'Bàn mẫu':'Bàn trên máy';
@@ -42,13 +93,16 @@ function decorate(page,count,demo,canCreate,room,readOnly,watching){
  el('pcount').textContent='· '+count+' người chơi';
  el('viewHint').textContent=readOnly?(watching?'Chỉ xem · Dữ liệu do ngân hàng cập nhật':'Xem thử · Người chơi chỉ có quyền xem'):page==='tien'?'Chạm + hoặc − để ghi nhanh cho một người.':'';
  el('hero').classList.toggle('mini',page!=='tien');
- if(lastPage!==page){
-  lastPage=page;
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) el('v').animate([{opacity:.25,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:230,easing:'ease-out'})
+ const panel=el('v').querySelector('#calc,.transfer');
+ const changedPage=lastPage!==page||lastRoom!==room;
+ if(changedPage&&!reducedMotion.matches)enterPage();
+ const panelState=panel && [panel.id, panel.querySelector('#keys')!==null, panel.parentElement.classList.contains('fold')].join('/');
+ if(panel&&!changedPage&&lastPanel!==panelState&&!reducedMotion.matches){
+  (panel.querySelector('#keys')||panel).animate([{opacity:.45,translate:'0 -6px'},{opacity:1,translate:'0 0'}],
+   {duration:190,easing:easeOut});
  }
+ lastPanel=panelState;
+ highlightBalances(changedPage);
+ lastPage=page;
+ lastRoom=room;
 }
-document.addEventListener('click',e=>{
- if(e.target.closest('[data-a="fold"]')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
- requestAnimationFrame(()=>el('calc')?.animate([{opacity:.55,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'}))
- }
-},true)
