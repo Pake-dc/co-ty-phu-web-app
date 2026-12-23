@@ -286,8 +286,10 @@ function vBan(){const x=S.bank.who==='x',can=act().length<MAX&&S.players.length<
   <div style="display:grid;gap:12px;align-content:start"><div class="card"><h2>Ngân hàng: ${esc(bn())}</h2><p>${x?'Chỉ làm Ngân hàng, không có ghế chơi.':'Vừa chơi vừa làm Ngân hàng.'}</p></div>
   <div class="card"><h2>Người chơi xem trên máy riêng</h2><p>${liveTxt()}</p>${mode==='bank'?(roomId?'<button data-a="invite">Xem mã QR và liên kết mời</button>':'<button data-a="online"'+(creating?' disabled':'')+'>Tạo phòng trực tuyến</button>')+'<button data-a="role" data-v="player">Xem thử giao diện người chơi</button>':''}</div>
   <details class="card restart"><summary>Chơi lại hoặc tạo bàn mới</summary><div class="row"><button data-a="again">Chơi lại với nhóm hiện tại</button><button data-a="new">Tạo bàn mới</button></div></details></div></div>`}
-function newDlg(){const L=S.players.filter(p=>!p.out);ask('Tạo bàn mới',`<p class="soft">Bàn mới sẽ thay thế bàn hiện tại và sổ thu chi trên máy này.</p><div class="f2"><label>Số người chơi<select name="np" id="np">${Array.from({length:MAX-1},(_,i)=>opt(i+2,i+2+' người',Math.min(MAX,Math.max(2,L.length)))).join('')}</select></label><label>Vốn ban đầu mỗi người<input id="cap" type="number" inputmode="numeric" min="0" step="50" value="1500"></label></div><div style="display:grid;gap:8px">${Array.from({length:MAX},(_,i)=>`<div class="pr" style="display:grid;grid-template-columns:1fr 120px;gap:8px"><input name="n${i}" id="n${i}" maxlength="14" aria-label="Tên ghế ${i+1}" value="${esc(L[i]?.name||'Người '+(i+1))}"><input name="c${i}" id="c${i}" type="number" inputmode="numeric" min="0" step="50" aria-label="Vốn ghế ${i+1}" value="1500"></div>`).join('')}</div><label>Ai giữ ngân hàng?<select name="bk" id="nb"></select></label><label id="bnl">Tên người giữ Ngân hàng<input name="bn" maxlength="14" value="${esc(S.bank.who==='x'?S.bank.name:'')}" placeholder="Ví dụ: Hà"></label>`,'Xác nhận tạo bàn',async f=>{
-    const ps=[];if(+f.np<2||+f.np>MAX)return 'Chọn từ 2 đến 10 người chơi.';for(let i=0;i<+f.np;i++){const name=f['n'+i].trim(),cash=Math.round(+f['c'+i]);if(!name)return`Ghế ${i+1} chưa có tên.`;if(!(cash>=0))return`Vốn của ${name} chưa đúng.`;ps.push({name,cash})}if(roomId&&!await leaveRoom())return 'Chưa gửi xong sổ của phòng hiện tại. Vui lòng thử lại.';newBook(ps,LIB,f.bk==='x'?'x':+f.bk,null,f.bn);reset();demo=false;role='bank';me=null;tab='tien';fp='';lf='';save();if(navigator.onLine&&location.protocol!=='file:')await createRoom();else toast('Đã tạo bàn mới trên máy này')});
+function newDlg(){const L=S.players.filter(p=>!p.out),code=pendingCode||genCode();ask('Tạo bàn mới',`<p class="soft">Bàn mới sẽ thay thế bàn hiện tại và sổ thu chi trên máy này.</p><div class="f2"><label>Mã phòng (3 số)<input name="code" id="rcode" maxlength="3" inputmode="numeric" pattern="[0-9]{3}" required value="${esc(code)}"></label><label>Mã PIN Ngân hàng (1 số)<input name="pin" id="rpin" maxlength="1" inputmode="numeric" pattern="[0-9]" required value="${genPin()}"></label></div><div class="f2"><label>Số người chơi<select name="np" id="np">${Array.from({length:MAX-1},(_,i)=>opt(i+2,i+2+' người',Math.min(MAX,Math.max(2,L.length)))).join('')}</select></label><label>Vốn ban đầu mỗi người<input id="cap" type="number" inputmode="numeric" min="0" step="50" value="1500"></label></div><div style="display:grid;gap:8px">${Array.from({length:MAX},(_,i)=>`<div class="pr" style="display:grid;grid-template-columns:1fr 120px;gap:8px"><input name="n${i}" id="n${i}" maxlength="14" aria-label="Tên ghế ${i+1}" value="${esc(L[i]?.name||'Người '+(i+1))}"><input name="c${i}" id="c${i}" type="number" inputmode="numeric" min="0" step="50" aria-label="Vốn ghế ${i+1}" value="1500"></div>`).join('')}</div><label>Ai giữ ngân hàng?<select name="bk" id="nb"></select></label><label id="bnl">Tên người giữ Ngân hàng<input name="bn" maxlength="14" value="${esc(S.bank.who==='x'?S.bank.name:'')}" placeholder="Ví dụ: Hà"></label>`,'Xác nhận tạo bàn',async f=>{
+    if(!/^\d{3}$/.test(f.code))return 'Mã phòng phải có đúng 3 chữ số.';
+    if(!/^\d$/.test(f.pin))return 'Mã PIN phải có đúng 1 chữ số.';
+    const ps=[];if(+f.np<2||+f.np>MAX)return 'Chọn từ 2 đến 10 người chơi.';for(let i=0;i<+f.np;i++){const name=f['n'+i].trim(),cash=Math.round(+f['c'+i]);if(!name)return`Ghế ${i+1} chưa có tên.`;if(!(cash>=0))return`Vốn của ${name} chưa đúng.`;ps.push({name,cash})}if(roomId&&!await leaveRoom())return 'Chưa gửi xong sổ của phòng hiện tại. Vui lòng thử lại.';newBook(ps,LIB,f.bk==='x'?'x':+f.bk,null,f.bn);reset();demo=false;role='bank';me=null;tab='tien';fp='';lf='';save();pendingCode=null;if(navigator.onLine&&location.protocol!=='file:')await createRoom(f.code,f.pin);else toast('Đã tạo bàn mới trên máy này')});
   const sync=()=>{const n=+$('#np').value,v=$('#nb').value||'x';document.querySelectorAll('.pr').forEach((e,i)=>e.style.display=i<n?'grid':'none');$('#nb').innerHTML=opt('x','Một người không chơi',v)+Array.from({length:n},(_,i)=>opt(i,($('#n'+i).value||'Ghế '+(i+1))+' (vừa chơi)',v)).join('');$('#bnl').hidden=$('#nb').value!=='x'};
   $('#cap').oninput=e=>{for(let i=0;i<MAX;i++)$('#c'+i).value=e.target.value};$('#df').onchange=sync;sync()}
 function handDlg(){const L=act(),w0=S.bank.who,old=bn();
@@ -319,8 +321,9 @@ function vToi(){
 const vCa=()=>`<div class="all">${[...act()].sort((a,b)=>total(b)-total(a)).map(i=>`<button class="card" data-a="who" data-v="${i}"><span class="pl">${paw(i)}<b>${esc(nm(i))}${i===me?' (bạn)':''}</b>${S.bank.who===i?ptag('Ngân hàng'):''}</span>${three(i)}<span class="soft">${mine(i).length} đất, ${S.players[i].hold.length} thẻ giữ</span></button>`).join('')}</div>`;
 // ---- đồng bộ: máy Ngân hàng ghi, máy khác chỉ xem ----
 let mode='bank',ref=null,ready=false,canW=null,roomId=null,roomPin=null,unsubscribe=null;
-let creating=false,dirty=false,tmr=0,lastSent='',inFlight='',sending=null,netErr='',cachedRoom=null;
-const alphabet='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+let creating=false,dirty=false,tmr=0,lastSent='',inFlight='',sending=null,netErr='',cachedRoom=null,pendingCode=null;
+const genCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1000).padStart(3,'0');
+const genPin=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%10);
 const roomKey=()=> 'tau-xuyen-a-room-'+roomId;
 const dev=(()=>{try{let d=localStorage.getItem(KEY+'-may');if(!d)localStorage.setItem(KEY+'-may',d=Math.random().toString(36).slice(2,10));return d}catch{return Math.random().toString(36).slice(2,10)}})();
 async function sha256(s){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')}
@@ -335,33 +338,50 @@ const liveTxt=()=>netErr||(creating?'Đang tạo phòng online…':roomId?(ready
 function inviteDlg(){
   if(!roomId||mode!=='bank')return;
   const link=location.origin+location.pathname+'?room='+roomId;
-  show(`<h2>Mời người chơi</h2><p class="soft">Mã phòng</p><h2 style="font-size:2.0rem;letter-spacing:4px;text-align:center">${esc(roomId)}</h2><div id="qr" style="text-align:center"></div><label>Link mời<input id="invite-link" readonly value="${esc(link)}"></label><button data-a="copyinvite">Sao chép link</button><h3>Mã PIN Ngân hàng</h3>${roomPin?`<h2 class="num" style="font-size:1.75rem;text-align:center">${esc(roomPin)}</h2><p class="soft">Ghi nhớ mã này để lấy lại quyền Ngân hàng nếu đổi máy. Lưu hoặc chụp màn hình mã PIN vì mã sẽ không hiện lại sau khi đóng hoặc tải lại tab.</p>`:'<p class="soft">Dùng mã PIN đã lưu lúc tạo phòng hoặc khi nhận quyền Ngân hàng.</p>'}<button data-a="close">Đóng</button>`);
+  show(`<h2>Mời người chơi</h2><p class="soft">Mã phòng</p><h2 style="font-size:2.0rem;letter-spacing:4px;text-align:center">${esc(roomId)}</h2><div id="qr" style="text-align:center"></div><label>Link mời<input id="invite-link" readonly value="${esc(link)}"></label><button data-a="copyinvite">Sao chép link</button><h3>Mã PIN Ngân hàng (1 số)</h3>${roomPin?`<h2 class="num" style="font-size:1.75rem;text-align:center">${esc(roomPin)}</h2><p class="soft">Ghi nhớ mã này để lấy lại quyền Ngân hàng nếu đổi máy. Lưu hoặc chụp màn hình mã PIN vì mã sẽ không hiện lại sau khi đóng hoặc tải lại tab.</p>`:'<p class="soft">Dùng mã PIN đã lưu lúc tạo phòng hoặc khi nhận quyền Ngân hàng.</p>'}<button data-a="close">Đóng</button>`);
   try{const qr=qrcode(0,'M');qr.addData(link);qr.make();$('#qr').innerHTML=qr.createImgTag(5,20,'Mã QR link mời')}catch{$('#qr').textContent='Chưa tạo được QR. Bạn vẫn có thể dùng link mời.'}
   const img=$('#qr img');if(img){img.style.maxWidth='100%';img.style.height='auto'}
 }
-async function createRoom(){
+async function createRoom(code,pin){
   if(creating||roomId||ro())return;
-  if(!navigator.onLine||!window.crypto?.subtle||location.protocol==='file:'){toast('Cần có mạng và mở app qua HTTPS hoặc localhost để tạo phòng.');return}
-  creating=true;netErr='';
+  if(!navigator.onLine||!window.crypto?.subtle||location.protocol==='file:'){const m='Cần có mạng và mở app qua HTTPS hoặc localhost để tạo phòng.';toast(m);return m}
+  if(!/^\d{3}$/.test(code||''))return 'Mã phòng phải có đúng 3 chữ số.';
+  if(!/^\d$/.test(pin||''))return 'Mã PIN phải có đúng 1 chữ số.';
+  creating=true;netErr='';let err=null;
   try{
-    const uid=await authUid(),db=firebase.firestore();
-    const pin=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000),pinHash=await sha256(pin);
-    let id;
-    for(let i=0;i<5;i++){
-      const candidate=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>alphabet[b%alphabet.length]).join('');
-      const target=db.collection('rooms').doc(candidate);
-      const made=await db.runTransaction(async tx=>{
-        if((await tx.get(target)).exists)return false;
-        const at=Date.now();tx.set(target,{roomId:candidate,hostUid:uid,dev,at,createdAt:at,s:JSON.stringify(S)});
-        tx.set(target.collection('private').doc('pin'),{pinHash});return true;
-      });
-      if(made){id=candidate;break}
-    }
-    if(!id)throw new Error('Không tìm được mã phòng trống');
-    roomId=id;roomPin=pin;demo=false;ready=true;lastSent=JSON.stringify(S);canW=true;
-    history.replaceState(null,'','?room='+roomId);await connect(uid);draw();inviteDlg();
-  }catch(e){netErr='Chưa tạo được phòng online. Hãy kiểm tra kết nối và cấu hình Firebase rồi thử lại.';toast(netErr)}
+    const uid=await authUid(),db=firebase.firestore(),pinHash=await sha256(pin);
+    const target=db.collection('rooms').doc(code);
+    const made=await db.runTransaction(async tx=>{
+      if((await tx.get(target)).exists)return false;
+      const at=Date.now();tx.set(target,{roomId:code,hostUid:uid,dev,at,createdAt:at,s:JSON.stringify(S)});
+      tx.set(target.collection('private').doc('pin'),{pinHash});return true;
+    });
+    if(!made)err='Mã phòng này đã được dùng, hãy đổi mã khác.';
+    else{roomId=code;roomPin=pin;demo=false;ready=true;lastSent=JSON.stringify(S);canW=true;
+      history.replaceState(null,'','?room='+roomId);await connect(uid);inviteDlg()}
+  }catch(e){err='Chưa tạo được phòng online. Hãy kiểm tra kết nối và cấu hình Firebase rồi thử lại.';toast(err)}
   finally{creating=false;draw()}
+  return err;
+}
+function onlineDlg(){
+  ask('Tạo phòng trực tuyến','<div class="f2"><label>Mã phòng (3 số)<input name="code" id="ocode" maxlength="3" inputmode="numeric" pattern="[0-9]{3}" required value="'+genCode()+'"></label><label>Mã PIN Ngân hàng (1 số)<input name="pin" id="opin" maxlength="1" inputmode="numeric" pattern="[0-9]" required value="'+genPin()+'"></label></div><p class="soft">Ghi nhớ mã PIN để lấy lại quyền Ngân hàng nếu đổi máy.</p>','Tạo phòng',async f=>await createRoom(f.code,f.pin));
+}
+function startDlg(){
+  ask('Vào bàn chơi','<p class="soft">Nhập mã phòng 3 chữ số do Ngân hàng cung cấp. Nếu mã phòng chưa tồn tại, bạn sẽ tạo bàn mới với mã đó.</p><label>Mã phòng<input name="code" id="scode" maxlength="3" inputmode="numeric" pattern="[0-9]{3}" required autocomplete="off" placeholder="000"></label>','Tiếp tục',async f=>{
+    const code=(f.code||'').trim();
+    if(!/^\d{3}$/.test(code))return 'Nhập đúng 3 chữ số.';
+    if(navigator.onLine&&window.firebase&&window.FIREBASE_CONFIG&&location.protocol!=='file:'){
+      try{
+        await authUid();
+        const snap=await firebase.firestore().collection('rooms').doc(code).get();
+        if(snap.exists){
+          roomId=code;cachedRoom=get(roomKey());if(!load(cachedRoom))sample();mode='watch';role='player';me=null;tab='ca';reset();
+          history.replaceState(null,'','?room='+roomId);dlg.close();draw();connect();return;
+        }
+      }catch(e){}
+    }
+    pendingCode=code;dlg.close();newDlg();
+  });
 }
 function send(){
   if(!ref||!ready||mode!=='bank'||!canW)return;
@@ -416,8 +436,8 @@ async function connect(uid){
 }
 function claimDlg(){
   if(!roomId||!ready||mode!=='watch'||!ref)return;
-  ask('Giữ Ngân hàng (nhập PIN)','<p>Máy đang giữ Ngân hàng sẽ chuyển sang chỉ xem.</p><label>Mã PIN 4 số<input name="pin" inputmode="numeric" type="password" pattern="[0-9]{4}" maxlength="4" required autocomplete="off"></label>','Giữ Ngân hàng',async f=>{
-    if(!/^\d{4}$/.test(f.pin))return 'Nhập đúng 4 chữ số.';
+  ask('Giữ Ngân hàng (nhập PIN)','<p>Máy đang giữ Ngân hàng sẽ chuyển sang chỉ xem.</p><label>Mã PIN 1 số<input name="pin" inputmode="numeric" type="password" pattern="[0-9]" maxlength="1" required autocomplete="off"></label>','Giữ Ngân hàng',async f=>{
+    if(!/^\d$/.test(f.pin))return 'Nhập đúng 1 chữ số.';
     if(!navigator.onLine)return 'Cần kết nối mạng để nhận quyền Ngân hàng.';
     try{
       const uid=firebase.auth().currentUser.uid,hash=await sha256(f.pin),batch=firebase.firestore().batch();
@@ -458,7 +478,7 @@ const redoWho=(i,m,e)=>{draw();whoDlg(i);toast(m,e?.i)};
 const VIEW=new Set(['close','who','tile','deck','card','hist','more','role','me','claim','seat']);
 const A={
   fold:()=>{fold=!fold;draw()},role:v=>{tel.textContent='';if(mode!=='bank')return;role=v;if(v==='player'&&me===null&&S.bank.who!=='x')me=S.bank.who;tab=v==='player'?'toi':'tien';draw();scrollTo(0,0)},
-  me:v=>{me=v===''?null:+v;if(mode==='watch')role='player';rememberSeat(v);draw();scrollTo(0,0)},seat:chooseSeat,claim:claimDlg,invite:inviteDlg,online:createRoom,
+  me:v=>{me=v===''?null:+v;if(mode==='watch')role='player';rememberSeat(v);draw();scrollTo(0,0)},seat:chooseSeat,claim:claimDlg,invite:inviteDlg,online:onlineDlg,
   copyinvite:async()=>{const input=$('#invite-link');input.select();try{await navigator.clipboard.writeText(input.value);toast('Đã sao chép link')}catch{toast('Chạm giữ link để sao chép')}},
   addl:v=>{const n=+$('#al').value,a=Math.max(0,Math.round(+$('#ap').value||0)),i=+v;if(S.players[i].cash<a)return $('#de').textContent=`${nm(i)} chỉ có ${money(S.players[i].cash)}, không đủ.`;redoWho(i,`Đã mua ${tn(n)}`,write(`${nm(i)} mua ${tn(n)}`,{[i]:-a},[setOwn(n,i)]))},
   addf:v=>{const n=+$('#al').value,i=+v;redoWho(i,`Đã thêm ${tn(n)}`,write(`${nm(i)} nhận miễn phí ${tn(n)}`,{},[setOwn(n,i)]))},
@@ -512,11 +532,11 @@ function load(o){if(o?.S?.v!==2)return false;({S,LIB=LIB,tab='tien',ex='',st={},
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 function boot(){
   const qRoom=new URLSearchParams(location.search).get('room');
-  if(qRoom){roomId=qRoom.toUpperCase();cachedRoom=get(roomKey());if(!load(cachedRoom))sample();mode='watch';role='player';me=null;tab='ca';reset();
-    if(!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/.test(roomId)){netErr='Mã phòng không hợp lệ.';draw();return}
+  if(qRoom){roomId=qRoom;cachedRoom=get(roomKey());if(!load(cachedRoom))sample();mode='watch';role='player';me=null;tab='ca';reset();
+    if(!/^\d{3}$/.test(roomId)){netErr='Mã phòng không hợp lệ.';draw();return}
     draw();connect();return;
   }
-  if(!load(get(KEY))&&!old1(get('tau-xuyen-a-1')))sample();mode='bank';draw();
+  if(!load(get(KEY))&&!old1(get('tau-xuyen-a-1')))sample();mode='bank';draw();startDlg();
 }
 boot();
 
