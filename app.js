@@ -238,10 +238,18 @@ function tileDlg(n){
   const tb=T.k==='L'?`<table class="num" style="width:100%;border-collapse:collapse;font-size:0.9375rem"><tr><th align="left">Cấp</th><th align="right">Tiền thuê</th><th align="right">Bán lại</th></tr>${LV.map((x,i)=>`<tr${o?.l===i?' style="background:var(--sand);font-weight:700"':''}><td style="padding:3px 6px">${x}</td><td align="right">${money(T.r[i])}</td><td align="right" style="padding-right:6px">${money(T.s[i])}</td></tr>`).join('')}</table>`:`<p class="soft">${T.k==='G'?'Thuê theo số ga đang có: 50, 100, 150, 200, 300, 500$.':'Thuê bằng tổng 3 xúc xắc nhân 5, 10 hoặc 15 theo số cửa hàng đang có.'}</p>`;
   if(ro())return show(`${head}<p style="display:flex;gap:8px;align-items:center">${o?`${paw(o.o)}<span>Của <b>${esc(nm(o.o))}</b>${T.k==='L'?', '+LV[o.l]:''}. Tiền thuê hiện tại <b>${T.k==='S'?rent(n)+' x tổng xúc xắc':money(rent(n))}</b></span>`:`Chưa có chủ. Giá mua <b>${money(T.p)}</b>`}</p>${T.b?`<p class="soft">Xây mỗi cấp ${money(T.b)}</p>`:''}${tb}<button data-a="close">Đóng</button>`);
   if(!o)return show(`${head}<label>Giá mua (sửa được khi có thẻ giảm giá hoặc đấu giá)<input id="px" type="number" inputmode="numeric" min="0" step="5" value="${T.p}"></label><p><b>Ai mua?</b></p>${chips('buy',act())}<p class="err" id="de"></p>${tb}<button data-a="close">Đóng</button>`);
-  const others=act().filter(i=>i!==o.o),dn=o.l?resale(n)-resale(n,o.l-1):resale(n);
-  show(`${head}<p style="display:flex;gap:8px;align-items:center">${paw(o.o)}<span>Của <b>${esc(nm(o.o))}</b>${T.k==='L'?', '+LV[o.l]:''}. Giá trị <b>${money(val(n))}</b></span></p>
-  <p><b>Ai trả tiền thuê ${T.k==='S'?`${rent(n)} x tổng xúc xắc`:money(rent(n))}?</b>${T.k==='L'&&!o.l&&full(o.o,T.g)?' <span class="soft">đã nhân đôi vì đủ bộ màu</span>':''}</p>${chips('rent',others)}
-  <div class="row">${T.k==='L'&&o.l<5?`<button data-a="up">Xây ${LV[o.l+1]}, trả ${money(T.b)}</button>`:''}<button data-a="down">${o.l?'Bán 1 cấp':'Bán cho Ngân hàng'}, nhận ${money(dn)}</button>${T.k==='L'&&o.l<5?`<button data-a="free" data-v="1">Thêm 1 cấp miễn phí</button>`:''}${o.l?`<button data-a="free" data-v="-1">Mất 1 cấp, không đền</button>`:''}</div>
+  const others=act().filter(i=>i!==o.o),dn=o.l?resale(n)-resale(n,o.l-1):resale(n),canBuild=T.k==='L'&&o.l<3;
+  show(`${head}<p style="display:flex;gap:8px;align-items:center">${paw(o.o)}<span>Của <b>${esc(nm(o.o))}</b>${T.k==='L'?', '+LV[o.l]:''}</span></p>
+  <dl class="kv">
+  <dt>Giá trị hiện tại</dt><dd>${money(val(n))}</dd>
+  <dt>Tiền thuê hiện tại</dt><dd>${T.k==='S'?`${rent(n)} x tổng xúc xắc`:money(rent(n))}${T.k==='L'&&!o.l&&full(o.o,T.g)?' <span class="soft">(x2, đủ bộ màu)</span>':''}</dd>
+  ${canBuild?`<dt>Giá xây lên ${LV[o.l+1]}</dt><dd>${money(T.b)}</dd>`:''}
+  <dt>Giá bán lại${o.l?' (1 cấp)':''}</dt><dd>${money(dn)}</dd>
+  </dl>
+  <p><b>Ai trả tiền thuê?</b></p>${chips('rent',others)}
+  <p><b>Xây dựng &amp; bán</b></p>
+  <div class="row">${canBuild?`<button data-a="up">Xây ${LV[o.l+1]}, trả ${money(T.b)}</button>`:''}<button data-a="down">${o.l?'Bán 1 cấp':'Bán cho Ngân hàng'}, nhận ${money(dn)}</button></div>
+  ${T.k==='L'&&(o.l<5||o.l>0)?`<details><summary style="padding:10px 0;font-weight:600;cursor:pointer">Điều chỉnh do thẻ bài</summary><div class="row">${o.l<5?`<button data-a="free" data-v="1">Thêm 1 cấp miễn phí</button>`:''}${o.l?`<button data-a="free" data-v="-1">Mất 1 cấp, không đền</button>`:''}</div></details>`:''}
   <details><summary style="padding:10px 0;font-weight:600;cursor:pointer">Sang tên cho người khác</summary><div style="display:grid;gap:10px"><label>Giá sang tên (0 nếu tặng hoặc đổi đất). Bán lại x2 là ${money(resale(n)*2)}<input id="px" type="number" inputmode="numeric" min="0" step="5" value="${resale(n)*2}"></label>${chips('move',others)}</div></details><p class="err" id="de"></p>${tb}<button data-a="close">Đóng</button>`);
 }
 const price=()=>Math.max(0,Math.round(+$('#px').value||0));
