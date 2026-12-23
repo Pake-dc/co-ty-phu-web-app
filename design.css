@@ -254,6 +254,24 @@ button.deck.cardOnly{display:block;padding:0;border:0;background:none;border-rad
 button.deck.cardOnly .cardArt{width:100%;height:auto;display:block;border-radius:12px;box-shadow:0 4px 14px #00000030}
 button.deck.cardOnly .tag{position:absolute;left:6px;right:6px;bottom:6px;background:#102c3be0;color:#fff;font-size:.72rem;font-weight:600;padding:5px 8px;border-radius:8px;text-align:center;line-height:1.25}
 
+/* Thẻ địa danh dạng "thẻ bài" thật: ảnh+giá+bảng trong 1 khối, thao tác nằm cạnh bên. */
+#dlg:has(.tileView){width:min(760px,96vw)}
+.tileView{display:grid;gap:16px}
+@media(min-width:680px){.tileView{grid-template-columns:252px minmax(0,1fr)}}
+.propCard{border:2px solid var(--deckc);border-radius:16px;overflow:hidden;background:var(--cream);align-self:start}
+.propHead{background:var(--deckc);color:#fff;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 12px;font-size:.78rem;font-weight:800;letter-spacing:.02em}
+.propImg{width:100%;height:150px;object-fit:cover;display:block}
+.propTitle{padding:12px 12px 4px;text-align:center}
+.propTitle h2{margin:0;font-size:1.25rem}
+.propTable{width:100%;border-collapse:collapse;font-size:.85rem}
+.propTable th{color:var(--soft);font-weight:700;padding:6px 10px;border-bottom:2px solid var(--deckc)}
+.propTable td{padding:7px 10px;border-top:1px solid var(--line)}
+.propTable th:first-child,.propTable td:first-child{text-align:left}
+.propTable th:not(:first-child),.propTable td:not(:first-child){text-align:right}
+.propTable tr.cur{background:var(--sand);font-weight:800}
+.propNote{padding:0 12px 12px;color:var(--soft)}
+.propFoot{background:var(--deckc);opacity:.88;color:#fff;display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:.76rem;font-weight:700}
+
 /* Thanh công cụ và bố cục chung */
 #pcount{display:block;color:var(--soft);font-size:.73rem;letter-spacing:0;font-weight:500;margin-top:2px}
 header h1{line-height:1.25}
