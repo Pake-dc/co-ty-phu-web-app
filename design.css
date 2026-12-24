@@ -452,13 +452,11 @@ dialog>div:not(#toast),dialog>form{display:grid;gap:14px}
 .dismiss+div .tileView>div>p:first-child{padding-right:38px}
 .dismiss+div .tileView>div>label:first-child{padding-top:33px}
 dialog:has([data-pending]) .dismiss{visibility:hidden}
-#dlg:has(#scode){width:min(404px,94vw);margin:auto;text-align:center}
-#dlg:has(#scode) h2{font-size:1.55rem;padding:0}
-#dlg:has(#scode) h2 img{display:block;margin:0 auto 14px}
-#dlg:has(#scode) .soft{line-height:1.6;text-wrap:balance}
-#dlg:has(#scode) label{text-align:left}
-#scode{text-align:center;font-size:1.8rem;font-weight:700;letter-spacing:.7em;padding:10px 0 10px .7em;background:var(--sand);font-variant-numeric:tabular-nums}
-#dlg:has(#scode) .go{min-height:50px}
+#dlg:has(.digitGrid){width:min(404px,94vw);margin:auto;text-align:center}
+#dlg:has(.digitGrid) h2{padding-inline:38px}
+.digitGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.digitGrid button{font-size:1.45rem;min-height:56px;font-weight:700}
+.digitGrid button:focus-visible{color:var(--teal);background:var(--accent-bg)}
 .quick{display:grid;gap:12px}
 .quick .pl h2{flex:1;font-size:1.12rem}
 .quick .pl button{margin-left:auto}
@@ -580,12 +578,12 @@ dialog:has([data-pending]) .dismiss{visibility:hidden}
  .pre button {flex:none}
  .pre button,.cm button {padding-inline:6px}
  .roleMenu {gap:7px}
- dialog:not(:has(#scode)) {
+ dialog:not(:has(.digitGrid)) {
   width:100%;margin:auto auto 0;border-radius:18px 18px 0 0;
   padding:14px 14px max(14px,env(safe-area-inset-bottom));max-height:calc(100dvh - env(safe-area-inset-top) - 12px)
  }
  #dialog-title {padding-right:43px}
- #dlg:has(#scode) #dialog-title,.quick #dialog-title,.propertyHeading #dialog-title {padding-right:0}
+ .quick #dialog-title,.propertyHeading #dialog-title {padding-right:0}
  #toast {top:auto;bottom:calc(var(--footer) + 6px);font-size:.88rem}
  dialog #toast {bottom:auto;top:8px}
  #dlg:has(.tileView),#dlg:has(.cardList),#display,#transferSheet {width:100%}

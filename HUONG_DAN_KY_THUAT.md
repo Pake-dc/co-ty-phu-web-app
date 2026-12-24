@@ -69,11 +69,11 @@ Quy tắc cần giữ khi sửa code:
 ## Lưu và đồng bộ
 
 - Bàn offline lưu trong `localStorage`, khóa `tau-xuyen-a-2`. Xóa khóa này để về bàn mẫu.
-- Phòng online dùng Firebase Anonymous Auth và Cloud Firestore. Mỗi phòng có link `?room=XXXXXX` và mã QR để mời người chơi.
-- Dữ liệu cục bộ của phòng và ghế người chơi lưu theo từng mã phòng, ở khóa `tau-xuyen-a-room-XXXXXX` và `tau-xuyen-a-room-XXXXXX-me`.
+- Phòng online dùng Firebase Anonymous Auth và Cloud Firestore. Mỗi phòng có link `?room=X` và mã QR để mời người chơi.
+- Dữ liệu cục bộ của phòng và ghế người chơi lưu theo từng mã phòng, ở khóa `tau-xuyen-a-room-X` và `tau-xuyen-a-room-X-me`.
 - `connect()` đăng nhập ẩn danh và nghe `onSnapshot`. `send()` / `flush()` gửi sổ với `{merge:true}`. `got()` nhận sổ và xác định quyền Ngân hàng từ `hostUid`.
 - Document `rooms/{roomId}` chứa `roomId`, `hostUid`, `dev`, `at`, `createdAt`, `s`. Hash PIN lưu riêng ở `rooms/{roomId}/private/pin`. Firestore Rules chặn người chơi đọc hash và yêu cầu chứng thực đúng PIN trong cùng batch cập nhật `hostUid`.
-- PIN gốc chỉ hiện cho Ngân hàng trong tab đã tạo phòng hoặc nhập PIN để nhận quyền. Hãy lưu lại PIN trước khi đóng hoặc tải lại tab.
+- PIN gốc hiện một lần trong hộp mời sau khi tạo phòng. Hãy lưu lại PIN trước khi đóng hộp thoại.
 
 ### Thiết lập Firebase
 
@@ -82,6 +82,13 @@ Quy tắc cần giữ khi sửa code:
 3. App sử dụng cấu hình trong `firebase-config.js`.
 4. Mở app qua HTTPS (GitHub Pages) hoặc localhost để tạo phòng, dùng QR và tính hash PIN. Có thể mở file `index.html` trực tiếp để chơi offline.
 5. Mở link phòng trên một trình duyệt khác để thử đồng bộ. Gõ `ok()` trong Console để kiểm tra sổ.
+
+### Chọn và quản lý phòng
+
+- Dùng **Vào** hoặc **Bàn chơi → Tạo bàn mới**, chọn một số từ 1 đến 9. Nếu phòng đã có người dùng, chọn **Tiếp tục** để vào phòng. Link mời và QR vào thẳng bàn. Các link cũ dùng mã nhiều chữ số hết hiệu lực.
+- Để thay ván, chọn **Xoá phòng này, tạo ván mới**. Chọn đúng PIN sẽ xoá ngay sổ trên Firestore, kể cả khi sau đó đóng màn hình tạo bàn. Ứng dụng sinh PIN mới khi tạo lại cùng số. Lưu PIN trước khi đóng tab.
+- Trên máy chỉ xem, chọn **PIN** và bấm một số từ 1 đến 9 để giữ Ngân hàng. Firestore kiểm tra chứng thực trong cùng giao dịch với thao tác đổi quyền hoặc xoá phòng. PIN sai cho phép chọn lại.
+- Firestore giữ các tài liệu con sau khi xoá. Rules chỉ cho ghi lại `private/pin` khi phòng trống và tạo lại trong cùng giao dịch. Khi cập nhật, phát hành `firestore.rules` mới trước bản web. Các phòng cũ nhiều chữ số vẫn còn trên Firestore và có thể dọn thủ công trong Console.
 
 ## Đưa lên GitHub Pages
 
