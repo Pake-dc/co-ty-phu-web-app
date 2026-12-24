@@ -499,7 +499,7 @@ dialog:has([data-pending]) .dismiss{visibility:hidden}
 .coverPicker span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:.8rem;padding:6px 3px}
 .coverPicker [aria-pressed=true]{border-color:var(--teal);background:var(--light);color:var(--teal)}
 .coverPicker [aria-pressed=true]:before{content:"✓";position:absolute;right:4px;top:4px;color:var(--on-action);background:var(--action);border:1px solid white;border-radius:50%;width:23px;height:23px}
-.seatCover{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.seatCover{display:flex;align-items:center;gap:9px}
 .seatCover img{width:68px;height:44px;border-radius:10px;object-fit:cover}
 .seatCover select{margin:0}
 .chips button{padding-inline:13px}
@@ -540,7 +540,8 @@ dialog:has([data-pending]) .dismiss{visibility:hidden}
  .two {grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);align-items:start}
  .atlas {grid-template-columns:minmax(0,1.06fr) minmax(340px,1fr)}
  #map svg {width:min(100%,690px,calc(65dvh * 2000 / 1733))}
- .directory #tiles {grid-template-columns:1fr;max-height:calc(100dvh - var(--top) - 187px);overflow:auto;scrollbar-width:thin;padding-right:4px}
+ .directory #tiles {grid-template-columns:1fr;max-height:calc(100dvh - var(--top) - 187px);overflow:auto;scrollbar-width:thin;padding-right:4px;scroll-snap-type:y proximity}
+ .directory #tiles .li.atlasRow {scroll-snap-align:start}
  .personalRanking,.tableRanking {display:block}
  .tableSide .tableRanking {grid-row:1}
  .personal .wallet {padding:17px}

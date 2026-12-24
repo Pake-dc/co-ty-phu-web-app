@@ -11,7 +11,7 @@ const mine=i=>PROP.filter(n=>S.own[n]?.o===i),cnt=(i,k)=>mine(i).filter(n=>TILES
 const full=(i,g)=>PROP.filter(n=>TILES[n].g===g).every(n=>S.own[n]?.o===i);
 const val=n=>TILES[n].p+(TILES[n].b||0)*(S.own[n]?.l||0);               // giá đất + tiền xây
 const resale=(n,l=S.own[n]?.l||0)=>TILES[n].k==='L'?TILES[n].s[l]:180;
-const land=i=>mine(i).reduce((s,n)=>s+val(n),0),total=i=>S.players[i].cash+land(i);
+const land=i=>mine(i).reduce((s,n)=>s+resale(n),0),total=i=>S.players[i].cash+land(i);
 function rent(n){const T=TILES[n],o=S.own[n];if(T.k==='G')return[50,100,150,200,300,500][cnt(o.o,'G')-1];if(T.k==='S')return 5*cnt(o.o,'S');return T.r[o.l]*(!o.l&&full(o.o,T.g)?2:1)}
 const MAX=10;
 function newBook(...args){S=makeBook(...args)}
@@ -314,11 +314,11 @@ function allDlg(){const a=calc(ex);if(!(a>0))return toast('Bấm số tiền m�
 // ---- Hồ sơ một người ----
 const HOLD=['CH13','CH15','CH25','KV15','ĐM02','ĐM13','ĐM14','ĐM15','ĐM25','CH20','CH21','CH22','CH26','CH27','KV20','KV27','ĐM19','ĐM22','ĐM26','ĐM27'];
 function whoDlg(i){
-  const p=S.players[i],m=mine(i),R=ro(),by=k=>m.filter(n=>TILES[n].k===k).reduce((s,n)=>s+val(n),0),h=S.led.filter(e=>!e.v&&!e.r&&e.d[i]);
+  const p=S.players[i],m=mine(i),R=ro(),by=k=>m.filter(n=>TILES[n].k===k).reduce((s,n)=>s+resale(n),0),h=S.led.filter(e=>!e.v&&!e.r&&e.d[i]);
   const fl=PROP.filter(n=>!S.own[n]),fc=S.cards.filter(c=>!c.off&&holder(c.id)===null),co=c=>opt(c.id,`${c.id} ${c.n}`);
   show(`<div style="display:flex;gap:10px;align-items:center"><h2>${esc(look(i).name)}</h2></div>
   ${!R||me===i?`<button data-a="profile" data-v="${i}">${ico('note')} Tên và ảnh bìa</button>`:''}
-  <div class="kv num"><span><b>Tổng tài sản</b></span><b style="font-size:1.375rem">${money(total(i))}</b><span>Địa danh và khách sạn</span><b>${money(by('L'))}</b><span>Ga tàu</span><b>${money(by('G'))}</b><span>Cửa hàng</span><b>${money(by('S'))}</b><span>Tiền mặt</span><b class="${p.cash<0?'neg':''}">${money(p.cash)}</b><span class="soft">Bán hết đất thì được</span><b class="soft">${money(m.reduce((s,n)=>s+resale(n),0))}</b><span class="soft">Đã thu / đã chi</span><b class="soft">${money(h.reduce((s,e)=>s+Math.max(0,e.d[i]),0))} / ${money(-h.reduce((s,e)=>s+Math.min(0,e.d[i]),0))}</b></div>
+  <div class="kv num"><span><b>Tổng tài sản</b></span><b style="font-size:1.375rem">${money(total(i))}</b><span>Địa danh và khách sạn</span><b>${money(by('L'))}</b><span>Ga tàu</span><b>${money(by('G'))}</b><span>Cửa hàng</span><b>${money(by('S'))}</b><span>Tiền mặt</span><b class="${p.cash<0?'neg':''}">${money(p.cash)}</b><span class="soft">Đã thu / đã chi</span><b class="soft">${money(h.reduce((s,e)=>s+Math.max(0,e.d[i]),0))} / ${money(-h.reduce((s,e)=>s+Math.min(0,e.d[i]),0))}</b></div>
   <h3>Đất đang có (${m.length})</h3><div class="list">${m.map(n=>prow(n)).join('')||'<p class="soft">Chưa có.</p>'}</div>
   ${R||p.out||!fl.length?'':`<details class="drawer"><summary>＋ Thêm đất</summary><div class="add"><div class="addLandPick">${ART[artKey(fl[0])]?`<img id="alArt" src="${ART[artKey(fl[0])]}" alt="">`:''}<div class="f2"><label>Chọn đất<select id="al">${fl.map(n=>opt(n,`${pad(n)} ${tn(n)}, ${money(TILES[n].p)}`)).join('')}</select></label><label>Giá mua<input id="ap" type="number" inputmode="numeric" min="0" step="5" value="${TILES[fl[0]].p}"></label></div></div><div class="row"><button class="go" data-a="addl" data-v="${i}">Mua, trừ tiền</button><button data-a="addf" data-v="${i}">Nhận miễn phí</button></div></div></details>`}
   <h3>Thẻ đang giữ (${p.hold.length})</h3>${p.hold.map(c=>S.cards.find(x=>x.id===c)).filter(Boolean).map(c=>`<div class="hd">${cchip(c)}${R?'':`<button data-a="back" data-v="${esc(c.id)}">Thu hồi</button>`}</div>`).join('')||'<p class="soft">Không có.</p>'}
@@ -539,8 +539,8 @@ function newDlg(code,oldPin=null,share=false){
   ask('Tạo bàn mới',`<p class="soft">Bàn mới sẽ thay thế bàn hiện tại và sổ thu chi trên máy này.</p>
     ${code?`<p>Phòng <b id="rcode">${code}</b> · PIN mới sẽ hiện khi tạo xong.</p>`:'<p class="soft">Chơi trên máy này khi không có mạng.</p>'}
     ${share?'<button type="button" id="share-current">Dùng bàn hiện tại</button>':''}
-    <div class="f2"><label>Số người chơi<select name="np" id="np">${Array.from({length:MAX-1},(_,i)=>opt(i+2,i+2+' người',Math.min(MAX,Math.max(2,L.length)))).join('')}</select></label><label>Vốn ban đầu mỗi người<input id="cap" type="number" inputmode="numeric" min="0" step="50" value="1500"></label></div><div style="display:grid;gap:8px">${Array.from({length:MAX},(_,i)=>`<div class="pr" style="display:grid;grid-template-columns:1fr 120px;gap:8px"><input name="n${i}" id="n${i}" maxlength="24" aria-label="Tên ghế ${i+1}" value="${esc(L[i]?.name||'Người '+(i+1))}"><input name="c${i}" id="c${i}" type="number" inputmode="numeric" min="0" step="50" aria-label="Vốn ghế ${i+1}" value="1500"><label class="seatCover"><img src="art/${L[i]?.cover||defaultCover(i)}.jpg" alt="">${coverSelect(i,L[i]?.cover||defaultCover(i),'cover'+i)}</label></div>`).join('')}</div><label>Ai giữ ngân hàng?<select name="bk" id="nb"></select></label><label id="bnl">Tên người giữ Ngân hàng<input name="bn" maxlength="24" value="${esc(S.bank.who==='x'?S.bank.name:'')}" placeholder="Ví dụ: Hà"></label>`,'Xác nhận tạo bàn',async f=>{
-    const ps=[];if(+f.np<2||+f.np>MAX)return 'Chọn từ 2 đến 10 người chơi.';for(let i=0;i<+f.np;i++){const name=f['n'+i].trim(),cash=Math.round(+f['c'+i]);if(!name)return`Ghế ${i+1} chưa có tên.`;if(!(cash>=0))return`Vốn của ${name} chưa đúng.`;ps.push({name,cash,cover:+f['cover'+i]})}
+    <div class="f2"><label>Số người chơi<select name="np" id="np">${Array.from({length:MAX-1},(_,i)=>opt(i+2,i+2+' người',Math.min(MAX,Math.max(2,L.length)))).join('')}</select></label><label>Vốn ban đầu mỗi người<input name="cap" id="cap" type="number" inputmode="numeric" min="0" step="50" value="1500"></label></div><div style="display:grid;gap:8px">${Array.from({length:MAX},(_,i)=>`<div class="pr" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input name="n${i}" id="n${i}" maxlength="24" aria-label="Tên ghế ${i+1}" value="${esc(L[i]?.name||'Người '+(i+1))}"><label class="seatCover"><img src="art/${L[i]?.cover||defaultCover(i)}.jpg" alt="">${coverSelect(i,L[i]?.cover||defaultCover(i),'cover'+i)}</label></div>`).join('')}</div><label>Ai giữ ngân hàng?<select name="bk" id="nb"></select></label><label id="bnl">Tên người giữ Ngân hàng<input name="bn" maxlength="24" value="${esc(S.bank.who==='x'?S.bank.name:'')}" placeholder="Ví dụ: Hà"></label>`,'Xác nhận tạo bàn',async f=>{
+    const ps=[],cash=Math.round(+f.cap);if(+f.np<2||+f.np>MAX)return 'Chọn từ 2 đến 10 người chơi.';if(!(cash>=0))return 'Vốn ban đầu chưa đúng.';for(let i=0;i<+f.np;i++){const name=f['n'+i].trim();if(!name)return`Ghế ${i+1} chưa có tên.`;ps.push({name,cash,cover:+f['cover'+i]})}
     const book=makeBook(ps,LIB,f.bk==='x'?'x':+f.bk,null,f.bn);
     if(roomId&&!await leaveRoom())return 'Chưa gửi xong sổ của phòng hiện tại. Vui lòng thử lại.';
     if(code)return createRoom(code,pin,book);
@@ -548,7 +548,7 @@ function newDlg(code,oldPin=null,share=false){
   });
   if(share)$('#share-current').onclick=()=>runChoice($('#df'),()=>createRoom(code,pin));
   const sync=()=>{const n=+$('#np').value,v=$('#nb').value||'x';document.querySelectorAll('.pr').forEach((e,i)=>e.style.display=i<n?'grid':'none');$('#nb').innerHTML=opt('x','Một người không chơi',v)+Array.from({length:n},(_,i)=>opt(i,($('#n'+i).value||'Ghế '+(i+1))+' (vừa chơi)',v)).join('');$('#bnl').hidden=$('#nb').value!=='x'};
-  $('#cap').oninput=e=>{for(let i=0;i<MAX;i++)$('#c'+i).value=e.target.value};$('#df').onchange=e=>{sync();if(e.target.closest('.seatCover'))e.target.previousElementSibling.src='art/'+e.target.value+'.jpg'};sync()}
+  $('#df').onchange=e=>{sync();if(e.target.closest('.seatCover'))e.target.previousElementSibling.src='art/'+e.target.value+'.jpg'};sync()}
 function handDlg(){const L=act(),w0=S.bank.who,old=bn();
   ask('Đổi người giữ ngân hàng',`<p>Đang giữ: <b>${esc(old)}</b></p><label>Ai làm Ngân hàng?<select name="w" id="hw">${L.map(i=>opt(i,nm(i),w0)).join('')+opt('x','Một người không chơi',w0)}</select></label>
   <label id="hm">Người này còn chơi không?<select name="m">${opt('both','Có, giữ cả hai vai')+opt('only','Không, chỉ làm Ngân hàng')}</select></label>
