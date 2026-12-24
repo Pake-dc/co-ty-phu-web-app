@@ -84,38 +84,119 @@ function coverSelect(i,n,field){
 function coverPicker(i,n){
  return `<div class="coverPicker" role="group" aria-label="Ảnh bìa">${covers.map(c=>`<button type="button" data-cover="${c}" aria-label="${esc(tn(c))}" aria-pressed="${c===n}"><img src="art/${c}.jpg" alt="" loading="lazy"><span>${esc(tn(c))}</span></button>`).join('')}</div>`;
 }
+const photos=roomPhotos(refreshPhotos,()=>toast('Chưa tải được ảnh cả bàn. Kiểm tra kết nối và quyền đọc ảnh.'));
+function seatPhoto(i){
+  return photos.get(i)||'art/'+look(i).cover+'.jpg';
+}
+function refreshPhotos(ids){
+  for(const i of ids){
+    if(!S.players[i])continue;
+    const src=seatPhoto(i);
+    document.querySelectorAll(`[data-photo-seat="${i}"]`).forEach(el=>{
+      el.classList.toggle('hasPhoto',!!photos.get(i));
+      if(el.tagName==='IMG')el.src=src;
+      else el.style.setProperty('--art',`url("${src}")`);
+    });
+  }
+  const profile=dlg.querySelector('[data-profile]');
+  if(profile&&ids.includes(+profile.dataset.profile))profile.dispatchEvent(new Event('photochange'));
+}
 function editProfile(i){
  if(!act().includes(i)||(ro()&&me!==i))return;
- const p=S.players[i],initial=look(i),host=mode==='bank',key=personalKey(i),original=p.name;
- let selected=initial.cover;
+ const initial=look(i),host=mode==='bank',key=personalKey(i),original=S.players[i].name;
+ const target=ref,creation=roomCreatedAt,online=!!(roomId&&ready&&target);
+ let selected=initial.cover,change='keep',loading=false;
+ const upload=online?`<div class="row photoTools">
+    <input id="photo-file" type="file" accept="image/*" hidden>
+    <button type="button" id="upload-photo">${ico('plus')} Tải ảnh lên</button>
+    <button type="button" id="remove-photo" class="removePlayer" hidden>Xoá ảnh riêng</button>
+   </div>
+   <p class="soft" id="photo-status" role="status"></p>
+   <div class="cropBox" hidden>
+     <canvas class="photoCrop" width="480" height="480" tabindex="0" aria-label="Kéo ảnh hoặc dùng phím mũi tên để chọn vùng ảnh"></canvas>
+     <label>Thu phóng<input data-zoom type="range" min="1" max="4" step="0.02" value="1"></label>
+     <p class="soft">Kéo ảnh để chọn vùng vuông. Bấm Lưu thay đổi để cả bàn thấy ảnh.</p>
+   </div>`:'<p class="soft">Vào phòng trực tuyến để tải ảnh từ máy và chia sẻ với cả bàn.</p>';
  ask('Tên và ảnh bìa',`<div class="coverPreview"><b></b></div>
  <label>Tên hiển thị<input name="n" maxlength="24" required value="${esc(initial.name)}"></label>
- <h3>Chọn ảnh bìa</h3>${coverPicker(i,selected)}
- <p class="soft">${host?'Cả bàn sẽ thấy tên và ảnh bìa này. Tài sản của ghế được giữ nguyên.':'Chỉ hiển thị trên máy này. Ngân hàng có thể đổi cho cả bàn.'}</p>`,
- 'Lưu thay đổi',f=>{
+ <h3>Chọn ảnh bìa</h3>${upload}${coverPicker(i,selected)}
+ <p class="soft">${host?'Cả bàn sẽ thấy tên và ảnh bìa này. Tài sản của ghế được giữ nguyên.':'Ảnh tải lên và thao tác xoá ảnh áp dụng cho cả bàn. Tên và ảnh minh hoạ bạn chọn chỉ hiện trên máy này.'}</p>`,
+ 'Lưu thay đổi',async f=>{
   const name=f.n.trim();
   if(!name)return 'Nhập tên hiển thị.';
-  if(!act().includes(i)||(host&&p!==S.players[i])||S.players[i].name!==original||host!==(mode==='bank')||(!host&&me!==i))return 'Ghế vừa thay đổi. Hãy mở lại hồ sơ.';
-  if(!host){localStorage.setItem(key,JSON.stringify({name,cover:selected,original}));return}
-  p.cover=selected;
+  if(loading)return 'Đang đọc ảnh. Vui lòng chờ.';
+  function validSeat(){
+    return act().includes(i)&&S.players[i].name===original&&host===(mode==='bank')
+      &&(host||me===i)&&ref===target&&creation===roomCreatedAt;
+  }
+  if(!validSeat())return 'Ghế vừa thay đổi. Hãy mở lại hồ sơ.';
+  if(online&&change!=='keep'){
+    if(!ready||!navigator.onLine)return 'Cần kết nối mạng để lưu ảnh cho cả bàn.';
+    try{await photos.save(i,change==='upload'?crop.jpeg():null)}
+    catch{return 'Chưa lưu được ảnh. Kiểm tra mạng và quyền ghi ảnh của phòng rồi thử lại.'}
+    if(!validSeat())return 'Ghế vừa thay đổi. Hãy mở lại hồ sơ.';
+  }
+  if(!host){
+    if(name!==initial.name||selected!==initial.cover)localStorage.setItem(key,JSON.stringify({name,cover:selected,original}));
+    return;
+  }
+  const p=S.players[i];
+  if(selected!==initial.cover)p.cover=selected;
   if(name!==original){p.name=name;write(`${original} đổi tên thành ${name}`)}
  });
  const form=$('#df'),preview=form.querySelector('.coverPreview');
- form.dataset.profile='true';
+ form.dataset.profile=String(i);
+ const crop=online?cropPhoto(form):null;
  function refresh(){
-  preview.style.backgroundImage=`linear-gradient(90deg,#0e244ae6,transparent),url("art/${selected}.jpg")`;
+  const custom=change==='keep'&&photos.get(i);
+  const cropping=change==='upload';
+  preview.hidden=cropping;
+  preview.classList.toggle('hasPhoto',!!custom);
+  preview.style.backgroundImage=`linear-gradient(90deg,#0e244ae6,transparent),url("${custom||'art/'+selected+'.jpg'}")`;
   preview.firstChild.textContent=form.elements.n.value.trim()||'Tên hiển thị';
-  form.querySelectorAll('[data-cover]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.cover===selected));
+  if(online){
+    form.querySelector('.cropBox').hidden=!cropping;
+    $('#remove-photo').hidden=!custom&&!cropping;
+  }
+  form.querySelectorAll('[data-cover]').forEach(b=>b.setAttribute('aria-pressed',!custom&&!cropping&&+b.dataset.cover===selected));
+ }
+ function illustrate(){
+   change=photos.get(i)?'remove':'keep';
+   if(online)$('#photo-status').textContent=change==='remove'?'Khi lưu, ảnh riêng sẽ được xoá cho cả bàn.':'';
+   refresh();
  }
  form.elements.n.oninput=refresh;
- form.querySelector('.coverPicker').onclick=e=>{const b=e.target.closest('[data-cover]');if(b){selected=+b.dataset.cover;refresh()}};
+ form.addEventListener('photochange',refresh);
+ form.querySelector('.coverPicker').onclick=e=>{
+   const b=e.target.closest('[data-cover]');
+   if(b&&!loading){selected=+b.dataset.cover;illustrate()}
+ };
+ if(online){
+   const input=$('#photo-file'),status=$('#photo-status');
+   $('#remove-photo').onclick=illustrate;
+   $('#upload-photo').onclick=()=>input.click();
+   input.onchange=async()=>{
+     const file=input.files[0];if(!file)return;
+     input.value='';loading=true;
+     status.textContent='Đang đọc ảnh…';
+     const buttons=form.querySelectorAll('.photoTools button,.coverPicker button,.go');
+     buttons.forEach(b=>b.disabled=true);
+     try{
+       await crop.load(file);
+       if(!form.isConnected||!dlg.open)return;
+       status.textContent='';change='upload';refresh();
+       form.querySelector('.cropBox').scrollIntoView({block:'nearest'});
+     }catch{status.textContent='Ảnh này không dùng được. Hãy thử ảnh khác.'}
+     finally{loading=false;buttons.forEach(b=>b.disabled=false)}
+   };
+ }
  refresh();
 }
 function pcard(i,readonly=false){
   const p=S.players[i],propertyValue=land(i),pending=st[i],view=look(i),name=esc(view.name);
   const cash=Math.max(0,p.cash),assets=cash+propertyValue;
   const share=n=>assets?n/assets*100:0;
-  return `<section class="p playerCard${pending?' st':''}" style="--pc:${COL[i%12]};--art:url('art/${view.cover}.jpg')" aria-label="${name}">
+  return `<section class="p playerCard${photos.get(i)?' hasPhoto':''}${pending?' st':''}" data-photo-seat="${i}" style="--pc:${COL[i%12]};--art:url('${seatPhoto(i)}')" aria-label="${name}">
     <button class="profile" data-a="who" data-v="${i}" aria-label="Xem hồ sơ ${name}">
       <span class="identity"><i class="seatDot" aria-hidden="true"></i><b>${name}${readonly&&i===me?' (bạn)':''}</b>${S.bank.who===i?`<span class="bankMark" title="Ngân hàng">${ico('bank')}</span>`:''}</span>
       <strong class="playerTotal num${total(i)<0?' neg':''}" aria-label="Tổng tài sản ${money(total(i))}">${money(total(i))}</strong>
@@ -137,7 +218,7 @@ function balanceActions(i,name){
     `<button class="m" data-a="sub" data-v="${i}" aria-label="Trừ tiền ${name}">${ico('minus')}</button><button class="a" data-a="add" data-v="${i}" aria-label="Cộng tiền ${name}">${ico('plus')}</button>`}</div>`;
 }
 function seatAvatar(i){
-  return `<img class="seatAvatar" src="art/${look(i).cover}.jpg" alt="" width="32" height="32" style="--pc:${COL[i%12]}">`;
+  return `<img class="seatAvatar${photos.get(i)?' hasPhoto':''}" data-photo-seat="${i}" src="${seatPhoto(i)}" alt="" width="32" height="32" style="--pc:${COL[i%12]}">`;
 }
 function roster(ids,readonly=false){
   return `<div class="roster"><table class="num${readonly?'':' withActions'}"><thead><tr><th scope="col">Ghế</th><th scope="col">Tiền mặt</th><th scope="col">Đất</th><th scope="col">Tổng</th>${readonly?'':'<th scope="col" class="balanceColumn"><span class="srOnly">Cộng hoặc trừ tiền</span></th>'}</tr></thead><tbody>
@@ -316,7 +397,7 @@ const HOLD=['CH13','CH15','CH25','KV15','ĐM02','ĐM13','ĐM14','ĐM15','ĐM25',
 function whoDlg(i){
   const p=S.players[i],m=mine(i),R=ro(),by=k=>m.filter(n=>TILES[n].k===k).reduce((s,n)=>s+resale(n),0),h=S.led.filter(e=>!e.v&&!e.r&&e.d[i]);
   const fl=PROP.filter(n=>!S.own[n]),fc=S.cards.filter(c=>!c.off&&holder(c.id)===null),co=c=>opt(c.id,`${c.id} ${c.n}`);
-  show(`<div style="display:flex;gap:10px;align-items:center"><h2>${esc(look(i).name)}</h2></div>
+  show(`<div style="display:flex;gap:10px;align-items:center">${seatAvatar(i)}<h2>${esc(look(i).name)}</h2></div>
   ${!R||me===i?`<button data-a="profile" data-v="${i}">${ico('note')} Tên và ảnh bìa</button>`:''}
   <div class="kv num"><span><b>Tổng tài sản</b></span><b style="font-size:1.375rem">${money(total(i))}</b><span>Địa danh và khách sạn</span><b>${money(by('L'))}</b><span>Ga tàu</span><b>${money(by('G'))}</b><span>Cửa hàng</span><b>${money(by('S'))}</b><span>Tiền mặt</span><b class="${p.cash<0?'neg':''}">${money(p.cash)}</b><span class="soft">Đã thu / đã chi</span><b class="soft">${money(h.reduce((s,e)=>s+Math.max(0,e.d[i]),0))} / ${money(-h.reduce((s,e)=>s+Math.min(0,e.d[i]),0))}</b></div>
   <h3>Đất đang có (${m.length})</h3><div class="list">${m.map(n=>prow(n)).join('')||'<p class="soft">Chưa có.</p>'}</div>
@@ -353,7 +434,7 @@ function vMap(){
   <circle cx="1000" cy="866" r="245" fill="var(--map-center)" opacity=".96"/><g text-anchor="middle" fill="var(--ink)"><text x="1000" y="858" font-size="110" font-weight="800">${sold.length}/${PROP.length}</text><text x="1000" y="943" font-size="58" font-weight="600">Có chủ</text></g>
   ${sold.map(n=>{const o=S.own[n],[x,y]=XY[n];return`<g transform="translate(${x} ${y})"><circle r="39" fill="${COL[o.o%12]}" stroke="#fff" stroke-width="6"/>${o.l?`<text text-anchor="middle" y="17" font-size="50" font-weight="800" fill="#fff">${o.l>4?'R':o.l}</text>`:'<circle r="9" fill="#fff"/>'}</g>`}).join('')}
   ${Object.keys(TILES).map(Number).filter(n=>TILES[n].d||PROP.includes(n)).map(mapHit).join('')}</svg>
-  ${owners.length?`<ul class="mapLegend" aria-label="Màu của người sở hữu">${owners.map(i=>`<li style="--pc:${COL[i%12]}"><i class="seatDot" aria-hidden="true"></i>${esc(nm(i))}</li>`).join('')}</ul>`:''}</div>
+  ${owners.length?`<ul class="mapLegend" aria-label="Màu của người sở hữu">${owners.map(i=>`<li style="--pc:${COL[i%12]}">${seatAvatar(i)}<i class="seatDot" aria-hidden="true"></i>${esc(nm(i))}</li>`).join('')}</ul>`:''}</div>
   <section class="directory" aria-labelledby="property-title">
     <label class="search">${ico('search')}<input type="search" id="findTile" aria-label="Tìm số ô, địa danh hoặc chủ đất" placeholder="Số ô, địa danh hoặc chủ đất"></label>
     <div class="deckLinks">${Object.keys(DECK).map(k=>`<button data-a="deckhit" data-v="${k}" style="--deck:${DECK[k][1]}">${DECK[k][0]}</button>`).join('')}</div>
@@ -628,7 +709,7 @@ function vToi(){
   if(me===null||!S.players[me]||S.players[me].out)return `<section class="card seatSelect"><h2>Bạn là ai?</h2>${seatChoices('me')}${mode==='watch'?'<button data-a="seat" data-v="watch">Chỉ xem cả bàn</button>':''}</section>`;
   const p=S.players[me],properties=mine(me),cards=p.hold.map(c=>S.cards.find(x=>x.id===c)).filter(Boolean);
   return `<div class="two personal"><div class="personalMain">
-    <section class="wallet num" style="--art:url('art/${look(me).cover}.jpg')" data-player="${me}" data-cash="${p.cash}">
+    <section class="wallet num${photos.get(me)?' hasPhoto':''}" data-photo-seat="${me}" style="--art:url('${seatPhoto(me)}')" data-player="${me}" data-cash="${p.cash}">
       <div class="sectionTitle"><h2>Tổng tài sản</h2><div class="walletActions">
         ${mode==='bank'?'<button data-a="me" data-v="">Đổi ghế</button>':''}
         <button class="iconButton" data-a="profile" data-v="${me}" aria-label="Tên và ảnh bìa">${ico('note')}</button>
@@ -805,7 +886,11 @@ function pinDlg(target,createdAt,remove){
       const snap=await tx.get(target);
       if(!snap.exists||snap.data().createdAt!==createdAt)throw new Error('room-changed');
       tx.set(target.collection('claims').doc(hash),{uid,at:firebase.firestore.FieldValue.serverTimestamp()});
-      if(remove)tx.delete(target);
+      if(remove){
+        // Firestore không tự xoá tài liệu con. Mỗi bàn chỉ có ID ghế 0–29.
+        for(let i=0;i<30;i++)tx.delete(target.collection('photos').doc(String(i)));
+        tx.delete(target);
+      }
       else tx.update(target,{hostUid:uid});
     });
     if(remove){
@@ -847,6 +932,7 @@ async function leaveRoom(){
   disconnectRoom();return true;
 }
 function disconnectRoom(){
+  photos.stop();
   clearTimeout(tmr);unsubscribe?.();unsubscribe=null;ref=null;ready=false;canW=null;roomId=null;roomPin=null;netErr='';lastSent='';dirty=false;cachedRoom=null;
   history.replaceState(null,'',location.pathname);
 }
@@ -866,6 +952,7 @@ function got(sn,uid){
   // Sau khi tái sử dụng số, cache có thể vẫn báo phòng cũ đã mất.
   if(sn.metadata.hasPendingWrites||(!ready&&sn.metadata.fromCache))return;
   if(!sn.exists){
+    photos.stop();
     if(dlg.open&&!dlg.querySelector('[data-pending]'))dlg.close();
     clearTimeout(tmr);dirty=false;roomPin=null;reset();clearRoomCache(roomId);
     ready=false;mode='watch';canW=false;netErr='Không tìm thấy phòng '+roomId+'. Kiểm tra lại link mời.';draw();return}
@@ -877,6 +964,7 @@ function got(sn,uid){
     clearTimeout(tmr);dirty=false;roomPin=null;reset();clearRoomCache(roomId);ready=false;dlg.close();
   }
   roomCreatedAt=d.createdAt;
+  photos.watch(ref,roomCreatedAt);
   const wasReady=ready,wasBank=mode==='bank',isBank=uid===d.hostUid;
   const resume=!wasReady&&isBank&&cachedRoom?.mode==='bank'&&[cachedRoom.syncBase,cachedRoom.pendingState].includes(d.s);
   const keepLocal=wasReady&&wasBank&&isBank&&(dirty||sending)&&(d.s===lastSent||d.s===inFlight);
@@ -891,7 +979,7 @@ function got(sn,uid){
 async function connect(uid){
   if(!roomId)return;
   try{uid=uid||await authUid();ref=firebase.firestore().collection('rooms').doc(roomId);
-    unsubscribe=ref.onSnapshot({includeMetadataChanges:true},sn=>got(sn,uid),()=>{netErr='Mất kết nối với bàn chung. Tải lại trang để thử lại.';ready=false;canW=false;mode='watch';dlg.close();draw()});
+    unsubscribe=ref.onSnapshot({includeMetadataChanges:true},sn=>got(sn,uid),()=>{photos.stop();netErr='Mất kết nối với bàn chung. Tải lại trang để thử lại.';ready=false;canW=false;mode='watch';dlg.close();draw()});
   }catch{netErr='Chưa kết nối được phòng. Kiểm tra mạng và cấu hình Firebase rồi tải lại trang.';ready=false;canW=false;mode='watch';draw()}
 }
 function claimDlg(){
@@ -991,7 +1079,14 @@ const A={
   profile:v=>editProfile(+v),pass:v=>passDlg(+v),passto:passTo,
   removeList,removePlayer:v=>removePlayerDlg(+v),
   rejoin:v=>{if(act().length>=MAX)return toast('Bàn đã đủ người chơi.');return ask(`${esc(nm(+v))} vào lại bàn`,'<label>Vốn khi vào lại<input name="c" type="number" inputmode="numeric" min="0" step="50" value="1500"></label>','Vào lại',f=>{S.players[v].out=false;write(`${nm(+v)} vào lại bàn`,{[v]:Math.max(0,Math.round(+f.c||0))})})},
-  again:()=>ask('Chơi lại từ đầu?','<p>Xóa tiền, đất, thẻ đang giữ và sổ của ván này. Giữ nguyên người chơi, Ngân hàng và kho thẻ.</p><label>Vốn ban đầu mỗi người<input name="c" type="number" inputmode="numeric" min="0" step="50" value="1500"></label>','Chơi lại',f=>{const L=S.players.filter(p=>!p.out),b=S.bank,k=L.findIndex(p=>p.id===b.who),c=Math.max(0,Math.round(+f.c||0)),mi=L.findIndex(p=>p.id===me);newBook(L.map(p=>({name:p.name,cover:p.cover,cash:c})),S.cards,k<0?'x':k,null,b.name||'');me=mi<0?null:mi;demo=false;fp='';reset();tab='tien';toast('Đã chơi lại từ đầu')}),
+  again:()=>ask('Chơi lại từ đầu?','<p>Xóa tiền, đất, thẻ đang giữ và sổ của ván này. Giữ nguyên người chơi, Ngân hàng và kho thẻ.</p><label>Vốn ban đầu mỗi người<input name="c" type="number" inputmode="numeric" min="0" step="50" value="1500"></label>','Chơi lại',async f=>{
+    const L=S.players.filter(p=>!p.out),b=S.bank,k=L.findIndex(p=>p.id===b.who),c=Math.max(0,Math.round(+f.c||0)),mi=L.findIndex(p=>p.id===me);
+    if(roomId&&L.length!==S.players.length){
+      try{await photos.reseat(L.map(p=>p.id))}
+      catch{return 'Chưa sắp xếp được ảnh của nhóm. Kiểm tra kết nối và thử lại.'}
+      if(ro())return 'Quyền Ngân hàng đã thay đổi.';
+    }
+    newBook(L.map(p=>({name:p.name,cover:p.cover,cash:c})),S.cards,k<0?'x':k,null,b.name||'');me=mi<0?null:mi;demo=false;fp='';reset();tab='tien';toast('Đã chơi lại từ đầu')}),
   toggleTransfer:()=>{
     transferCollapsed=!transferCollapsed;
     draw();

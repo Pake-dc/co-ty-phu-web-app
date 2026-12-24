@@ -19,6 +19,7 @@ Thử trên khổ điện thoại: F12, rồi Ctrl+Shift+M (Mac: Cmd+Shift+M).
 | --- | --- |
 | `index.html` | Khung trang và toàn bộ CSS. Màu nằm ở `:root` |
 | `app.js` | Phần sổ ở đầu file, giao diện ở phần sau |
+| `photos.js` | Đọc và ghi ảnh riêng của ghế, cắt và nén ảnh ngay trên máy |
 | `data.js` | 54 ô (`TILES`), 6 nhóm màu (`GROUPS`), 81 thẻ (`CARDS0`) |
 | `board.webp` | Ảnh bàn cờ, 1500 px ngang |
 
@@ -74,6 +75,15 @@ Quy tắc cần giữ khi sửa code:
 - `connect()` đăng nhập ẩn danh và nghe `onSnapshot`. `send()` / `flush()` gửi sổ với `{merge:true}`. `got()` nhận sổ và xác định quyền Ngân hàng từ `hostUid`.
 - Document `rooms/{roomId}` chứa `roomId`, `hostUid`, `dev`, `at`, `createdAt`, `s`. Hash PIN lưu riêng ở `rooms/{roomId}/private/pin`. Firestore Rules chặn người chơi đọc hash và yêu cầu chứng thực đúng PIN trong cùng batch cập nhật `hostUid`.
 - PIN gốc hiện một lần trong hộp mời sau khi tạo phòng. Hãy lưu lại PIN trước khi đóng hộp thoại.
+
+### Ảnh bìa của phòng trực tuyến
+
+Người chơi chọn ghế, mở **Của tôi → Tên và ảnh bìa**. Ngân hàng có thể vào **Bàn chơi**, chọn ghế và mở **Tên và ảnh bìa**. Chọn **Tải ảnh lên**, kéo ảnh trong khung vuông, chỉnh thanh thu phóng rồi bấm **Lưu thay đổi**. Dùng **Xoá ảnh riêng** rồi lưu để cả bàn quay về ảnh minh hoạ. Bàn cục bộ vẫn dùng thư viện ảnh có sẵn.
+
+- `photos.js` nén vùng đã chọn thành JPEG 160 × 160. Trình duyệt cần đọc được định dạng file đầu vào. Nếu máy không đọc được HEIC, thử chọn ảnh JPEG hoặc PNG.
+- Mỗi ghế có một tài liệu `rooms/{roomId}/photos/{playerId}`. Trường `data` là JPEG dạng data URL dưới 80.000 ký tự. `at` là giờ máy chủ và `createdAt` xác định ván theo thời điểm tạo phòng. Một listener riêng cập nhật ảnh khi phòng thay đổi ảnh, độc lập với sổ `s`.
+- Giao diện cho người chơi sửa ghế đã chọn và cho Ngân hàng sửa mọi ghế. Rules áp dụng mô hình nhóm bạn tin nhau. Tài khoản đã đăng nhập biết số phòng tồn tại có thể đọc và sửa ảnh các ghế. Rules giới hạn ID ghế 0–29 và chỉ nhận dữ liệu đúng mẫu JPEG.
+- Khi xoá phòng bằng PIN, ứng dụng xoá cả 30 đường dẫn ảnh có thể có trong cùng giao dịch. Khi phát hành, Publish `firestore.rules` trước rồi mới đưa bản web có `photos.js` lên.
 
 ### Thiết lập Firebase
 

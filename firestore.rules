@@ -38,6 +38,21 @@ service cloud.firestore {
       // Cả máy chủ phòng cũng phải chứng thực PIN mới được xoá.
       allow delete: if request.auth != null && validClaim();
 
+      // Ảnh ghế dùng chung cho nhóm, tách khỏi tài liệu sổ.
+      match /photos/{playerId} {
+        allow read: if request.auth != null && exists(roomPath());
+        allow create, update: if request.auth != null
+                              && playerId.matches('^([0-9]|[12][0-9])$')
+                              && exists(roomPath()) && existsAfter(roomPath())
+                              && request.resource.data.keys().hasOnly(['data', 'createdAt', 'at'])
+                              && request.resource.data.createdAt == get(roomPath()).data.createdAt
+                              && request.resource.data.at == request.time
+                              && request.resource.data.data is string
+                              && request.resource.data.data.size() < 80000
+                              && request.resource.data.data.matches('^data:image/jpeg;base64,/9j/[a-zA-Z0-9+/]+={0,2}$');
+        allow delete: if request.auth != null && exists(roomPath());
+      }
+
       match /private/pin {
         allow read, delete: if false;
         // PIN còn lại sau khi xoá chỉ được thay khi tạo lại phòng trống.

@@ -484,6 +484,19 @@ dialog:has([data-pending]) .dismiss{visibility:hidden}
 @keyframes turn{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Individual cover and name */
+/* Ảnh tải lên: khung vuông trên thiết bị cảm ứng và máy tính */
+.photoTools button{flex:1 1 132px}
+.coverPreview.hasPhoto{background-color:#102334;background-repeat:no-repeat;background-size:cover,auto 100%;background-position:right center}
+.cropBox{display:grid;gap:8px;justify-items:center}
+.photoCrop{
+ display:block;width:min(100%,300px,41dvh);height:auto;aspect-ratio:1;
+ border-radius:10px;outline:2px solid var(--teal);outline-offset:1px;
+ touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none
+}
+.photoCrop:active{cursor:grabbing}
+.cropBox label{width:min(100%,300px)}
+.cropBox input[type=range]{display:block;min-height:44px;accent-color:var(--teal);margin:0;padding:0;border:none}
+.mapLegend .seatAvatar{width:24px;height:24px}
 .coverPreview{display:flex;align-items:center;min-height:86px;background-size:cover;background-position:center;border-radius:16px;padding:14px 20px;color:white;font-size:1.3rem;text-shadow:0 1px 5px #102342}
 .coverPicker{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:auto;max-height:32dvh;padding:3px;scrollbar-width:thin}
 .coverPicker button{position:relative;display:grid;padding:0;overflow:hidden;border:2px solid transparent;background:var(--sand);align-content:start}
@@ -497,7 +510,7 @@ dialog:has([data-pending]) .dismiss{visibility:hidden}
 .chips button{padding-inline:13px}
 #dlg:has(.coverPicker){width:min(540px,100vw)}
 #dlg:has(.coverPicker) form{gap:10px}
-#dlg:has(.coverPicker) .row{position:sticky;bottom:0;background:var(--cream);padding-top:4px}
+#dlg:has(.coverPicker) form>.row:last-child{position:sticky;bottom:0;background:var(--cream);padding-top:4px}
 
 @media(min-width:700px){
  .top {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:clamp(8px,2vw,26px)}
@@ -519,7 +532,8 @@ dialog:has([data-pending]) .dismiss{visibility:hidden}
  .roomOptions {gap:12px}
  .wallet {padding:15px}
 }
-@media(min-width:700px) and (max-width:799px){
+@media(min-width:700px) and (max-width:960px){
+ .top {grid-template-columns:minmax(0,1fr) auto auto;column-gap:8px}
  nav button {padding-inline:6px;gap:4px}
  nav button svg {display:none}
  #logo {width:34px;height:34px}
@@ -594,4 +608,13 @@ dialog:has([data-pending]) .dismiss{visibility:hidden}
  .roster .seatName {font-size:.78rem}
  .profile {min-height:91px}
  .transferLauncher {min-height:44px}
+}
+
+/* Giữ nguyên cả vùng vuông đã chọn khi thẻ rộng hơn ảnh. */
+.playerCard.hasPhoto .profile::before,.wallet.hasPhoto{
+ background:linear-gradient(90deg,#0a1019e6,transparent 80%),var(--art) right center / auto 100% no-repeat,#102334
+}
+@media(max-width:475px){
+ .roster .seatName:has(.hasPhoto){display:grid;gap:1px}
+ .roster .seatAvatar.hasPhoto{display:block;width:23px;height:23px}
 }
