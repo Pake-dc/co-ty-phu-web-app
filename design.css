@@ -459,7 +459,7 @@ dialog:has([data-pending]) .dismiss{visibility:hidden}
 .balance output{font-size:1.9rem;font-weight:800}
 .pad,.choices{grid-template-columns:repeat(3,1fr)}
 #pay{min-height:50px}
-#toast{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));translate:-50% 0;background:var(--toast);color:var(--toast-text);box-shadow:0 6px 24px #06173336;border-radius:14px;padding:9px 10px 9px 16px;width:max-content;max-width:calc(100vw - 24px);z-index:9;display:flex;gap:10px;align-items:center;font-weight:600;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:calc(var(--footer) + max(12px,env(safe-area-inset-bottom)));translate:-50% 0;background:var(--toast);color:var(--toast-text);box-shadow:0 6px 24px #06173336;border-radius:14px;padding:9px 10px 9px 16px;width:max-content;max-width:calc(100vw - 24px);z-index:9;display:flex;gap:10px;align-items:center;font-weight:600;pointer-events:none}
 #toast button{pointer-events:auto;color:var(--teal);border:0;flex:none}
 @media (prefers-reduced-motion:no-preference){
   header nav button.moving{position:relative;isolation:isolate;background:transparent}
@@ -580,7 +580,7 @@ dialog:has([data-pending]) .dismiss{visibility:hidden}
  }
  #dialog-title {padding-right:43px}
  .quick #dialog-title,.propertyHeading #dialog-title {padding-right:0}
- #toast {top:auto;bottom:calc(var(--footer) + 6px);font-size:.88rem}
+ #toast {font-size:.88rem}
  dialog #toast {bottom:auto;top:8px}
  #dlg:has(.tileView),#dlg:has(.cardList),#display,#transferSheet {width:100%}
 }
