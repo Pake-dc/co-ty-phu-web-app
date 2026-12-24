@@ -382,12 +382,7 @@ em {
 .roomOwner h2 {margin-bottom:3px}
 .roomOwner button {flex:none}
 .shareRoom {gap:9px}
-.restart summary {color:var(--ink);list-style:none}
-.restart summary::-webkit-details-marker {display:none}
-.restart summary::before {content:"›";font-size:1.2rem;margin-right:8px}
-.restart[open] summary::before {rotate:90deg}
-details.restart {padding-block:3px}
-.restart[open] {padding-bottom:12px}
+.restart {gap:9px}
 .drawer summary {display:grid;place-items:center;list-style:none;background:var(--sand);color:var(--teal);border-radius:10px}
 .drawer summary::-webkit-details-marker {display:none}
 .drawer[open] summary {margin-bottom:8px}

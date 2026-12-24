@@ -528,7 +528,7 @@ function vBan(){
         ${roomId?`<button class="go" data-a="invite" ${ready?'':'disabled'}>Mã QR và liên kết mời</button>`:`<button class="go" data-a="online" ${creating?'disabled':''}>Tạo phòng trực tuyến</button>`}
         <button data-a="role" data-v="player">${ico('eye')} Xem thử giao diện người chơi</button>
       </section>
-      <details class="card restart"><summary>Chơi lại hoặc tạo bàn mới</summary><div class="row"><button data-a="again">Chơi lại với nhóm hiện tại</button><button data-a="new">Tạo bàn mới</button></div></details>
+      <section class="card restart"><h2>Chơi lại hoặc tạo bàn mới</h2><div class="row"><button data-a="again">Chơi lại với nhóm hiện tại</button><button class="go" data-a="new">Tạo bàn mới</button></div></section>
     </div>
   </div>`;
 }
