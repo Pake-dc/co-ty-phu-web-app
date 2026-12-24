@@ -18,6 +18,8 @@ so:'M5 5q0-2 3-2h11v18H8q-3 0-3-3zM5 18q0-2 3-2h11M9 7h6M9 10h4',
 ban:'M4 7h6m4 0h6M4 17h10m4 0h2M10 5h4v4h-4zM14 15h4v4h-4z',
 ca:'M2 20v-1q0-5 6-5t6 5v1M8 4a4 4 0 1 0 .01 0M16 5q6 3 0 6M17 14q5 1 5 6',
 toi:'M5 20q0-6 7-6t7 6M12 4a4 4 0 1 0 .01 0',
+eye:'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6zM15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0',
+more:'M5 12h.1m7 0h.1m7 0h.1',
 moon:'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z',
 sun:'M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
 swap:'M3 7h17l-4-4M21 17H4l4 4',
@@ -25,27 +27,42 @@ calc:'M5 3h14v18H5zM9 7h6M9 11h.2m3 0h.2m3 0h.2M9 14h.2m3 0h.2m3 0v3M9 17h.2m3 0
 next:'M9 6l6 6-6 6'
 }[k]+'"/></svg>';
 const el=id=>document.getElementById(id);
-let prefs={theme:'light',size:16};
-try{Object.assign(prefs,JSON.parse(localStorage.getItem('txa-display')))}catch{}
-function apply(){
+let storedDisplay;
+try{storedDisplay=JSON.parse(localStorage.getItem('txa-display'))}catch{}
+const prefs={
+ theme:storedDisplay?.theme==='light'?'light':'dark',
+ size:storedDisplay?.size===20?18:[14,16,18].includes(storedDisplay?.size)?storedDisplay.size:16
+};
+const display=el('display');
+const fontChoices=el('sizes').querySelectorAll('[data-size]');
+const themeChoices=el('themes').querySelectorAll('[data-theme-choice]');
+function applyDisplay(){
  const dark=prefs.theme==='dark';
  document.documentElement.dataset.theme=prefs.theme;
- document.documentElement.toggleAttribute('data-large',prefs.size>16);
- document.documentElement.style.fontSize=prefs.size+'px';
- el('theme').innerHTML=ico(dark?'sun':'moon');
- el('theme').title=dark?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối';
- el('theme').setAttribute('aria-label',el('theme').title);
- document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.size===prefs.size));
+ document.documentElement.dataset.textSize=prefs.size;
+ el('theme').innerHTML=ico(dark?'moon':'sun');
+ fontChoices.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.size===prefs.size));
+ themeChoices.forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeChoice===prefs.theme));
  try{localStorage.setItem('txa-display',JSON.stringify(prefs))}catch{}
 }
-el('theme').onclick=()=>{prefs.theme=prefs.theme==='dark'?'light':'dark';apply()};
-el('type').onclick=()=>{el('sizes').hidden=!el('sizes').hidden;el('type').setAttribute('aria-expanded',!el('sizes').hidden)};
-document.addEventListener('click',e=>{
- if(e.target.dataset.size){prefs.size=+e.target.dataset.size;apply()}
- if(!e.target.closest('#type')&&!el('sizes').hidden)el('type').click()
+function openDisplay(isSize){
+ el('sizes').hidden=!isSize;
+ el('themes').hidden=isSize;
+ el('display-title').textContent=isSize?'Cỡ chữ':'Giao diện';
+ display.showModal();
+ display.querySelector(':not([hidden]) > [aria-pressed=true]').focus();
+}
+el('close-display').innerHTML=ico('close');
+el('theme').onclick=()=>openDisplay(false);
+el('type').onclick=()=>openDisplay(true);
+display.addEventListener('click',e=>{
+ const button=e.target.closest('[data-size],[data-theme-choice]');
+ if(!button)return;
+ if(button.dataset.size)prefs.size=+button.dataset.size;
+ else prefs.theme=button.dataset.themeChoice;
+ applyDisplay();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('sizes').hidden)el('type').click()});
-apply();
+applyDisplay();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const easeOut='cubic-bezier(.2,.8,.25,1)';
 let lastPanel, lastPage='', lastRoom, balances=new Map();
@@ -69,7 +86,7 @@ function animateNotice(notice){
 }
 
 function enterPage(){
- const panels=el('v').querySelectorAll('#ps > .p, .all > .card, .two > *, .money > .transfer, #calc, #cl > :nth-child(-n+6)');
+ const panels=el('v').querySelectorAll('#ps > .p, .all > .p, .two > *, .money .transfer, #calc, .roster, .ledger > *, .atlas > *');
  const items=panels.length?panels:el('v').children;
  Array.from(items).forEach((item,index)=>{
   item.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],
@@ -88,7 +105,7 @@ function highlightBalances(changedPage){
   next.set(id,value);
   const delta=value-balances.get(id);
   if(!delta||changedPage||reducedMotion.matches)continue;
-  const card=block.closest('.p,.card');
+  const card=block.closest('.p,.card,tr,.wallet');
   const amount=block.querySelector('strong,dd:last-child');
   const accent=delta>0?'var(--ok)':'var(--bad)';
   card.animate([{boxShadow:'0 0 0 2px '+accent},{boxShadow:'var(--shadow)'}],

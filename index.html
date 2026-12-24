@@ -23,22 +23,34 @@
     <h1><img id="logo" src="logo-round.png" width="44" height="44" alt=""><span>Tàu Xuyên Á<small id="pcount"></small></span></h1>
     <nav role="tablist" aria-label="Màn hình"></nav>
     <div class="tools">
-      <div id="bk"></div>
-      <button id="type" title="Cỡ chữ" aria-label="Cỡ chữ" aria-controls="sizes" aria-expanded="false">Aa</button>
-      <button id="theme"></button>
+      <button id="type" type="button" title="Cỡ chữ" aria-label="Cỡ chữ" aria-haspopup="dialog" aria-controls="display">Aa</button>
+      <button id="theme" type="button" title="Giao diện" aria-label="Giao diện" aria-haspopup="dialog" aria-controls="display"></button>
       <div id="roomTools"></div>
-      <div id="sizes" hidden>
-        <b>Cỡ chữ</b>
-        <button data-size="14">Nhỏ</button>
-        <button data-size="16">Vừa</button>
-        <button data-size="18">Lớn</button>
-        <button data-size="20">Rất lớn</button>
-      </div>
     </div>
+    <div id="bk"></div>
   </div>
 </header>
 <main><div id="demo"></div><div id="v"></div></main>
 <dialog id="dlg"></dialog>
+<dialog id="transferSheet" aria-labelledby="transfer-title"></dialog>
+<dialog id="display" aria-labelledby="display-title">
+  <form method="dialog">
+    <div class="sectionTitle">
+      <h2 id="display-title">Giao diện</h2>
+      <button id="close-display" type="submit" aria-label="Đóng"></button>
+    </div>
+    <div id="sizes" class="display-options" role="group" aria-label="Cỡ chữ" hidden>
+      <button type="button" data-size="18">Lớn</button>
+      <button type="button" data-size="16">Vừa</button>
+      <button type="button" data-size="14">Nhỏ</button>
+    </div>
+    <div id="themes" class="display-options" role="group" aria-label="Giao diện" hidden>
+      <button type="button" data-theme-choice="light">Sáng</button>
+      <button type="button" data-theme-choice="dark">Tối</button>
+    </div>
+    <button class="go">Xong</button>
+  </form>
+</dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

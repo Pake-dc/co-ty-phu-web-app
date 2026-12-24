@@ -63,7 +63,7 @@ const opt=(v,t,s)=>`<option value="${esc(v)}"${String(v)===String(s)?' selected'
 const tag=T=>T.g===undefined?'':`<span class="tag" style="background:${GROUPS[T.g].c}"></span>`;
 const pack=()=>({S,LIB,role,me,fold,mode,route,tab,ex,st,why,note,edit,demo,...(roomId?{syncBase:lastSent,pendingState:inFlight}:{})});
 const save=()=>{try{(!roomId||ready)&&localStorage.setItem(roomId?roomKey():KEY,JSON.stringify(pack()))}catch{}send()};
-let tt;const tel=$('#toast');function toast(m,undo){(dlg.open?dlg:document.body).append(tel);tel.innerHTML=`<span>${esc(m)}</span>${undo?`<button data-a="undo" data-v="${undo}">Hoàn tác</button>`:''}`;animateNotice(tel);clearTimeout(tt);tt=setTimeout(()=>tel.textContent='',undo?7000:3500)}
+let tt;const tel=$('#toast');function toast(m,undo){(dlg.open?dlg:transferSheet.open?transferSheet:document.body).append(tel);tel.innerHTML=`<span>${esc(m)}</span>${undo?`<button data-a="undo" data-v="${undo}">Hoàn tác</button>`:''}`;animateNotice(tel);clearTimeout(tt);tt=setTimeout(()=>tel.textContent='',undo?7000:3500)}
 // ---- Tiền ----
 const bankD=()=>-Object.values(st).reduce((s,v)=>s+v,0);
 // Stable scenery per seat, independent of the land currently held.
@@ -115,22 +115,36 @@ function pcard(i,readonly=false){
   const cash=Math.max(0,p.cash),assets=cash+propertyValue;
   const share=n=>assets?n/assets*100:0;
   return `<section class="p playerCard${pending?' st':''}" style="--pc:${COL[i%12]};--art:url('art/${view.cover}.jpg')" aria-label="${name}">
-    <button class="profile${money(total(i)).length>7?' longValue':''}${view.name.length>8?' longName':''}" data-a="who" data-v="${i}" aria-label="Xem hồ sơ ${name}">
-      <span class="identity"><b>${name}${readonly&&i===me?' (bạn)':''}</b>${ico('next')}</span>
-      <span class="playerTotal num"><span>Tổng tài sản</span><strong class="${total(i)<0?'neg':''}">${money(total(i))}</strong></span>
-      ${S.bank.who===i?`<span class="bankMark" title="Ngân hàng">${ico('bank')}<span> Ngân hàng</span></span>`:''}
+    <button class="profile" data-a="who" data-v="${i}" aria-label="Xem hồ sơ ${name}">
+      <span class="identity"><i class="seatDot" aria-hidden="true"></i><b>${name}${readonly&&i===me?' (bạn)':''}</b>${S.bank.who===i?`<span class="bankMark" title="Ngân hàng">${ico('bank')}</span>`:''}</span>
+      <strong class="playerTotal num${total(i)<0?' neg':''}" aria-label="Tổng tài sản ${money(total(i))}">${money(total(i))}</strong>
     </button>
     <div class="playerBalances num">
       <div class="playerStat playerCash" data-player="${i}" data-cash="${p.cash}"><span>Tiền mặt</span><strong class="${p.cash<0?'neg':''}">${money(p.cash)}</strong></div>
       <div class="playerStat playerLand"><span>Giá trị đất</span><strong>${money(propertyValue)}</strong></div>
     </div>
-    <span class="bar" aria-hidden="true"><i style="width:${share(cash)}%;background:var(--gold)"></i><i style="width:${share(propertyValue)}%;background:var(--teal)"></i></span>
+    <span class="bar" aria-hidden="true"><i style="width:${share(cash)}%;background:var(--gold)"></i><i style="width:${share(propertyValue)}%;background:var(--ok)"></i></span>
     <div class="playerFoot">
-      <button data-a="who" data-v="${i}" aria-label="Chi tiết tài sản của ${name}">${ico('pin')}${mine(i).length} đất ${ico('the')}${p.hold.length} thẻ</button>
-      ${readonly?'':`<div class="pm">${pending?`<button class="d num" data-a="clr" data-v="${i}" aria-label="Bỏ ${sgn(pending)} của ${name}">${sgn(pending)} ✕</button>`:
-        `<button class="m" data-a="sub" data-v="${i}" aria-label="Trừ tiền ${name}">${ico('minus')}</button><button class="a" data-a="add" data-v="${i}" aria-label="Cộng tiền ${name}">${ico('plus')}</button>`}</div>`}
+      <button data-a="who" data-v="${i}" aria-label="${name}: ${mine(i).length} đất, ${p.hold.length} thẻ">${ico('pin')}${mine(i).length} ${ico('the')}${p.hold.length}</button>
+      ${readonly?'':balanceActions(i,name)}
     </div>
   </section>`;
+}
+function balanceActions(i,name){
+  const pending=st[i];
+  return `<div class="pm">${pending?`<button class="d num" data-a="clr" data-v="${i}" aria-label="Bỏ ${sgn(pending)} của ${name}">${sgn(pending)} ✕</button>`:
+    `<button class="m" data-a="sub" data-v="${i}" aria-label="Trừ tiền ${name}">${ico('minus')}</button><button class="a" data-a="add" data-v="${i}" aria-label="Cộng tiền ${name}">${ico('plus')}</button>`}</div>`;
+}
+function seatAvatar(i){
+  return `<img class="seatAvatar" src="art/${look(i).cover}.jpg" alt="" width="32" height="32" style="--pc:${COL[i%12]}">`;
+}
+function roster(ids,readonly=false){
+  return `<div class="roster"><table class="num${readonly?'':' withActions'}"><thead><tr><th scope="col">Ghế</th><th scope="col">Tiền mặt</th><th scope="col">Đất</th><th scope="col">Tổng</th>${readonly?'':'<th scope="col" class="balanceColumn"><span class="srOnly">Cộng hoặc trừ tiền</span></th>'}</tr></thead><tbody>
+    ${ids.map(i=>{
+      const name=esc(look(i).name),p=S.players[i];
+      return `<tr><th scope="row"><button class="seatName" data-a="who" data-v="${i}" title="${name}">${seatAvatar(i)}<span>${name}${readonly&&me===i?' (bạn)':''}</span></button></th>
+        <td data-player="${i}" data-cash="${p.cash}"><strong class="${p.cash<0?'neg':''}">${money(p.cash)}</strong></td><td>${money(land(i))}</td><td><b>${money(total(i))}</b></td>${readonly?'':`<td class="balanceColumn">${balanceActions(i,name)}</td>`}</tr>`;
+    }).join('')}</tbody></table></div>`;
 }
 const pretty=s=>s.replace(/-/g,'−').replace(/[+−×÷]/g,' $& ');
 function sumTxt(){
@@ -156,7 +170,9 @@ function plan(){
  const desc=label(from)+' → '+label(to);
  return {valid,a,sum,group,count,eligible,peers,d,desc};
 }
-let transferCollapsed=matchMedia('(max-width:699px)').matches;
+const phoneTransfer=matchMedia('(max-width:699px)');
+const transferSheet=$('#transferSheet');
+let transferCollapsed=true;
 let compact=false;
 try{compact=localStorage.getItem('txa-compact')==='true'}catch{}
 function transfer(){
@@ -164,10 +180,10 @@ function transfer(){
  const field=(k,label)=>`<label>${label}<select id="${k}">${opt(B,'Ngân hàng',r[k])+opt('all',r.omit.length?'Nhóm đã chọn':'Cả bàn',r[k])+act().map(i=>opt(i,nm(i),r[k])).join('')}</select></label>`;
  const value=Number.isFinite(p.a)?money(p.a):'Lỗi';
  const keys=['7','8','9','÷','⌫','4','5','6','×','C','1','2','3','-','=','0','00','+'];
- return `<section class="transfer card${transferCollapsed?' collapsed':''}"><div class="sectionTitle">
- <h2>${ico('swap')}Chuyển tiền</h2>
+ return `<section class="transfer card"><div class="sectionTitle">
+ <h2 id="transfer-title">${ico('swap')}Chuyển tiền</h2>
  <button data-a="manual">${ico('calc')} Máy tính</button>
- <button data-a="toggleTransfer" aria-expanded="${!transferCollapsed}" aria-label="${transferCollapsed?'Mở':'Thu gọn'} chuyển tiền">${transferCollapsed&&ex?value:''}${ico('next')}</button></div>
+ ${phoneTransfer.matches?`<button class="iconButton" data-a="toggleTransfer" aria-label="Đóng chuyển tiền">${ico('close')}</button>`:''}</div>
  <div class="routes">${field('from','Từ')}<button data-a="swapRoute" aria-label="Đảo chiều chuyển tiền">${ico('swap')}</button>${field('to','Đến')}</div>
  ${p.group?`<div class="peers" aria-label="Người tham gia giao dịch">${p.eligible.map(i=>`<button data-a="peer" data-v="${i}" aria-pressed="${p.peers.includes(i)}">${ico(p.peers.includes(i)?'check':'plus')}${esc(nm(i))}</button>`).join('')}</div>`:''}
  <button id="amount" class="num" data-a="numbers" aria-expanded="${r.open}"><span>${ico('calc')} ${p.group?'Mỗi người':'Số tiền'}<small>${/[+×÷-]/.test(ex)?esc(pretty(ex)):(r.open?'Thu gọn':'Chạm để nhập')}</small></span><strong>${value}</strong></button>
@@ -179,6 +195,24 @@ function transfer(){
 
  </section>`
 }
+function transferLauncher(){
+  const p=plan();
+  return `<button class="go transferLauncher" data-a="toggleTransfer" aria-haspopup="dialog" aria-controls="transferSheet">${ico('swap')} <b>Chuyển tiền</b>${ex?`<span>${esc(p.desc)} · ${money(p.a)}</span>`:''}${ico('next')}</button>`;
+}
+function drawTransferSheet(){
+  const open=phoneTransfer.matches&&!transferCollapsed&&tab==='tien'&&!ro()&&!route.manual&&(!roomId||ready);
+  if(open){
+    const first=!transferSheet.open;
+    const toastInside=transferSheet.contains(tel);
+    if(toastInside)document.body.append(tel);
+    transferSheet.innerHTML=transfer();
+    if(toastInside)transferSheet.append(tel);
+    if(first){transferSheet.showModal();transferSheet.scrollTop=0}
+  }else if(transferSheet.open){
+    transferSheet.close();
+    if(transferSheet.contains(tel))document.body.append(tel);
+  }
+}
 document.addEventListener("click",e=>{if(e.target.closest(".transfer, .pm")&&tel.textContent)tel.textContent=""},true);
 function sendGroup(){
  const p=plan();if(!p.valid||ro()||route.manual||edit||Object.keys(st).length)return;
@@ -187,7 +221,7 @@ function sendGroup(){
   if(ro()||!p.valid||JSON.stringify(plan().d)!==JSON.stringify(p.d))return 'Giao dịch đã thay đổi.';
   const w=[p.desc+(p.group?' · '+money(p.a)+'/người':''),why,note.trim()].filter(Boolean).join(' · ');
   const e=write(w,p.d);
-  reset();draw();toast('Đã chuyển '+money(p.sum),e.i)
+  reset();transferCollapsed=true;draw();toast('Đã chuyển '+money(p.sum),e.i)
  };
  if(low.length)return ask('Không đủ tiền mặt',low.map(i=>`<p>${esc(nm(i))} sẽ còn <b class="neg">${money(S.players[i].cash+p.d[i])}</b></p>`).join(''),'Vẫn ghi',book);
  book()
@@ -204,28 +238,29 @@ function vTien(){
  if(!allowed.includes(route.from)||!allowed.includes(route.to))reset();
 
   const K=[7,8,9,['÷','÷','op'],['⌫','⌫','op'],4,5,6,['×','×','op'],['C','C','op'],1,2,3,['-','−','op'],['all','Cả bàn','op'],['0','0','w2'],['00','00'],['+','+','op'],['=','=','op']];
-  return`<div class="money${compact?' compact':''}${fold?' fold':''}"><div class="players">
+  const ids=act(),dense=ids.length>=8;
+  return`<div class="money${fold?' fold':''}"><div class="players">
     <div class="sectionTitle"><h2>Người chơi <em>${act().length}</em></h2>
       <div class="playerTools">
-        <button data-a="compact" aria-label="${compact?'Xem dạng thẻ':'Xem danh sách gọn'}" title="${compact?'Xem dạng thẻ':'Xem danh sách gọn'}">${ico(compact?'grid':'list')}</button>
+        ${dense?'':`<button data-a="compact" aria-label="${compact?'Xem dạng thẻ':'Xem danh sách gọn'}" title="${compact?'Xem dạng thẻ':'Xem danh sách gọn'}">${ico(compact?'grid':'list')}</button>`}
         <button class="removePlayer" data-a="removeList" aria-label="Xóa người chơi" title="Xóa người chơi"${act().length?'':' disabled'}>${ico('minus')}<span>Xóa</span></button>
         <button data-a="padd" aria-label="Thêm người chơi"${act().length<MAX&&S.players.length<30?'':' disabled'}>${ico('plus')} Thêm</button>
       </div>
     </div>
-    <div id="ps">${act().map(i=>pcard(i)).join('')||'<div class="card soft">Chưa có người chơi. Bấm Thêm để tiếp tục.</div>'}</div><button class="switchBank" data-a="hand">${ico('swap')}Đổi người giữ ngân hàng</button></div>
+    ${ids.length?(dense||compact?roster(ids):`<div id="ps">${ids.map(i=>pcard(i)).join('')}</div>`):'<p class="card soft">Chưa có người chơi. Bấm Thêm để tiếp tục.</p>'}</div>
   ${route.manual?`<section id="calc" aria-label="Máy tính"><h2>${ico('calc')}Máy tính</h2><div id="scr"  class="num"><span id="ex">${/[+\-×÷]/.test(ex)?esc(pretty(ex)):'Số tiền'}</span><output id="val">${money(calc(ex)||0)}</output><button id="fd" data-a="fold">${fold?'Mở bàn phím':'Thu gọn'}</button></div>
   <div class="pre">${PRE.map(([t,a])=>`<button data-a="pre" data-v="${t}" aria-pressed="${why===t}">${t}${a?' '+a+'$':''}</button>`).join('')}</div>
   <div id="keys">${K.map(k=>{const[v,t,c]=Array.isArray(k)?k:[k,k];return`<button data-a="key" data-v="${v}" class="${c||''}"${v==='⌫'?' aria-label="Xóa một số"':''}${v==='all'?' style="font-size:0.875rem;line-height:1.15"':''}>${t}</button>`}).join('')}</div>
   <p id="sum" class="num">${edit?`<b>Sửa dòng ${edit}.</b> `:''}${sumTxt()}</p>
-  <div class="cm"><button data-a="clear"${Object.keys(st).length||ex||edit?'':' disabled'}>Hủy</button><input id="note" maxlength="60" placeholder="Ghi chú" aria-label="Ghi chú" value="${esc(note)}"><button class="go" data-a="commit"${Object.keys(st).length?'':' disabled'}>${edit?'Ghi lại':'Ghi vào sổ'}</button></div><button data-a="autoGroup">Quay lại chuyển tiền</button></section>`:transfer()}</div>`;
+  <div class="cm"><button data-a="clear"${Object.keys(st).length||ex||edit?'':' disabled'}>Hủy</button><input id="note" maxlength="60" placeholder="Ghi chú" aria-label="Ghi chú" value="${esc(note)}"><button class="go" data-a="commit"${Object.keys(st).length?'':' disabled'}>${edit?'Ghi lại':'Ghi vào sổ'}</button></div><button data-a="autoGroup">Quay lại chuyển tiền</button></section>`:phoneTransfer.matches?transferLauncher():transfer()}</div>`;
 }
 function stage(i,s){
   const a=calc(ex);
   if(dlg.open)dlg.close();
-  if(!route.manual&&ex){transferCollapsed=false;route.from=s>0?B:String(i);route.to=s>0?String(i):B;route.omit=[];draw();document.querySelector(".transfer").scrollIntoView({block:'nearest'});return}if(route.manual&&a>0){st[i]=s*a;draw();return}
+  if(!route.manual&&ex){transferCollapsed=false;route.from=s>0?B:String(i);route.to=s>0?String(i):B;route.omit=[];draw();if(!transferSheet.open)$('.transfer')?.scrollIntoView({block:'nearest'});return}if(route.manual&&a>0){st[i]=s*a;draw();return}
   const batch=!!(edit||Object.keys(st).length),p=S.players[i],sign=s>0?'+':'−';
   let digits='';
-  show(`<div class="quick"><div class="pl"><h2>${s>0?'Cộng':'Trừ'} tiền · ${esc(p.name)}</h2><button data-a="close" aria-label="Đóng">✕</button></div>
+  show(`<div class="quick ${s>0?'quickCredit':'quickDebit'}"><div class="pl"><h2>${s>0?'Cộng':'Trừ'} tiền · ${esc(p.name)}</h2><button data-a="close" aria-label="Đóng">✕</button></div>
     <div class="balance"><output>${sign}0$</output><p id="after"></p></div>
     <p class="soft">${batch?'Thêm vào giao dịch đang soạn':'Ghi ngay vào sổ'}</p>
     <div class="quickrow">${[50,100,200,300].map(n=>`<button data-fast="${n}">${sign}${n}$</button>`).join('')}</div>
@@ -281,7 +316,6 @@ function whoDlg(i){
   const p=S.players[i],m=mine(i),R=ro(),by=k=>m.filter(n=>TILES[n].k===k).reduce((s,n)=>s+val(n),0),h=S.led.filter(e=>!e.v&&!e.r&&e.d[i]);
   const fl=PROP.filter(n=>!S.own[n]),fc=S.cards.filter(c=>!c.off&&holder(c.id)===null),co=c=>opt(c.id,`${c.id} ${c.n}`);
   show(`<div style="display:flex;gap:10px;align-items:center"><h2>${esc(look(i).name)}</h2></div>
-  ${!R&&$('#ps')?.dataset.density==='slim'?`<div class="row"><button data-a="sub" data-v="${i}">− Trừ tiền</button><button data-a="add" data-v="${i}">+ Cộng tiền</button></div>`:''}
   ${!R||me===i?`<button data-a="profile" data-v="${i}">${ico('note')} Tên và ảnh bìa</button>`:''}
   <div class="kv num"><span><b>Tổng tài sản</b></span><b style="font-size:1.375rem">${money(total(i))}</b><span>Địa danh và khách sạn</span><b>${money(by('L'))}</b><span>Ga tàu</span><b>${money(by('G'))}</b><span>Cửa hàng</span><b>${money(by('S'))}</b><span>Tiền mặt</span><b class="${p.cash<0?'neg':''}">${money(p.cash)}</b><span class="soft">Bán hết đất thì được</span><b class="soft">${money(m.reduce((s,n)=>s+resale(n),0))}</b><span class="soft">Đã thu / đã chi</span><b class="soft">${money(h.reduce((s,e)=>s+Math.max(0,e.d[i]),0))} / ${money(-h.reduce((s,e)=>s+Math.min(0,e.d[i]),0))}</b></div>
   <h3>Đất đang có (${m.length})</h3><div class="list">${m.map(n=>prow(n)).join('')||'<p class="soft">Chưa có.</p>'}</div>
@@ -312,15 +346,17 @@ function mapHit(n){
   return `<rect class="hit" role="button" tabindex="0" aria-label="${label}" data-a="${deck?'deckhit':'tile'}" data-v="${deck||n}" transform="translate(${x} ${y}) rotate(${angle})" x="-46.5" y="-85" width="93" height="170"><title>${label}</title></rect>`;
 }
 function vMap(){
-  const sold=PROP.filter(n=>S.own[n]);
-  return`<div class="atlas"><div id="map"><svg viewBox="0 0 2000 1733" role="group" aria-label="Bàn cờ 54 ô" font-family="Montserrat,sans-serif"><image href="board.webp" width="2000" height="1733"/>
-  <circle cx="1000" cy="866" r="322" fill="#102c3b" opacity=".92"/><g text-anchor="middle" fill="#fffcf1"><text x="1000" y="800" font-size="110" font-weight="800">${sold.length}/33</text><text x="1000" y="870" font-size="46" font-weight="600">đã có chủ</text><text x="1000" y="985" font-size="42" font-weight="600" fill="#f0bb62">${ro()?'Chạm ô để xem':'Chạm ô để ghi'}</text></g>
-  ${sold.map(n=>{const o=S.own[n],[x,y]=XY[n],c=COL[o.o%12];return`<g transform="translate(${x} ${y})"><circle r="37" fill="${c}" stroke="#fffcf1" stroke-width="7"/><text text-anchor="middle" y="14" font-size="40" font-weight="800" fill="#fff">${esc(nm(o.o)[0])}</text>${o.l?`<g transform="translate(34 -34)"><circle r="23" fill="#f0bb62" stroke="#102c3b" stroke-width="4"/><text text-anchor="middle" y="10" font-size="29" font-weight="800" fill="#102c3b">${o.l>4?'R':o.l}</text></g>`:''}</g>`}).join('')}
-  ${Object.keys(TILES).map(Number).filter(n=>TILES[n].d||PROP.includes(n)).map(mapHit).join('')}</svg></div>
-  <section class="card directory">
-    <h2>Tra cứu ô đất</h2>
+  const sold=PROP.filter(n=>S.own[n]),owners=[...new Set(sold.map(n=>S.own[n].o))];
+  return`<div class="sectionTitle mapTitle"><h2>Bản đồ</h2><span class="soft num">${sold.length} / ${PROP.length} ô có chủ</span></div>
+  <div class="atlas"><div id="map"><svg viewBox="0 0 2000 1733" role="group" aria-label="Bàn cờ 54 ô" font-family="Be,sans-serif"><image href="board.webp" width="2000" height="1733"/>
+  <circle cx="1000" cy="866" r="245" fill="var(--map-center)" opacity=".96"/><g text-anchor="middle" fill="var(--ink)"><text x="1000" y="858" font-size="110" font-weight="800">${sold.length}/${PROP.length}</text><text x="1000" y="943" font-size="58" font-weight="600">Có chủ</text></g>
+  ${sold.map(n=>{const o=S.own[n],[x,y]=XY[n];return`<g transform="translate(${x} ${y})"><circle r="39" fill="${COL[o.o%12]}" stroke="#fff" stroke-width="6"/>${o.l?`<text text-anchor="middle" y="17" font-size="50" font-weight="800" fill="#fff">${o.l>4?'R':o.l}</text>`:'<circle r="9" fill="#fff"/>'}</g>`}).join('')}
+  ${Object.keys(TILES).map(Number).filter(n=>TILES[n].d||PROP.includes(n)).map(mapHit).join('')}</svg>
+  ${owners.length?`<ul class="mapLegend" aria-label="Màu của người sở hữu">${owners.map(i=>`<li style="--pc:${COL[i%12]}"><i class="seatDot" aria-hidden="true"></i>${esc(nm(i))}</li>`).join('')}</ul>`:''}</div>
+  <section class="directory" aria-labelledby="property-title">
     <label class="search">${ico('search')}<input type="search" id="findTile" aria-label="Tìm số ô, địa danh hoặc chủ đất" placeholder="Số ô, địa danh hoặc chủ đất"></label>
     <div class="deckLinks">${Object.keys(DECK).map(k=>`<button data-a="deckhit" data-v="${k}" style="--deck:${DECK[k][1]}">${DECK[k][0]}</button>`).join('')}</div>
+    <div class="sectionTitle"><h3 id="property-title">Tài sản trên bàn</h3><span class="soft" id="property-count" aria-live="polite">${PROP.length} tài sản</span></div>
     <div class="list" id="tiles">${PROP.map(prow).join('')}</div>
   </section></div>`;
 }
@@ -328,6 +364,8 @@ const simplify=t=>t.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036
 function findTiles(q){
  const term=simplify(q);
  const found=PROP.filter(n=>simplify([pad(n),tn(n),S.own[n]?nm(S.own[n].o):'Chưa có chủ'].join(' ')).includes(term));
+ $('#property-title').textContent=term?'Kết quả tìm kiếm':'Tài sản trên bàn';
+ $('#property-count').textContent=found.length+(term?' kết quả':' tài sản');
  $('#tiles').innerHTML=found.map(prow).join('')||'<p class="soft">Không tìm thấy ô đất.</p>';
  $('#tiles').scrollTop=0;
 }
@@ -340,15 +378,28 @@ document.addEventListener('keydown',e=>{
 const chips=(a,L)=>`<div class="chips">${L.map(i=>`<button type="button" data-a="${a}" data-v="${i}">${esc(nm(i))}</button>`).join('')}</div>`;
 let cur=0;
 function propCard(n){
-  return `<img class="propCard" tabindex="-1" autofocus src="cards/assets/${pad(n)}.jpg" width="716" height="1012" alt="Ô ${pad(n)} · ${esc(tn(n))} · Giá mua ${money(TILES[n].p)}">`;
+  return `<img class="propCard" src="cards/assets/${pad(n)}.jpg" width="716" height="1012" alt="Thẻ ô ${pad(n)} · ${esc(tn(n))} · Giá mua ${money(TILES[n].p)}">`;
+}
+const rentAmount=n=>TILES[n].k==='S'?`${rent(n)}$ × tổng điểm xúc xắc`:money(rent(n));
+function rentPicker(){
+  const owner=S.own[cur]?.o;
+  if(owner===undefined)return;
+  const players=act().filter(i=>i!==owner);
+  show(`<h2>Chọn người trả thuê</h2><p class="soft">${esc(tn(cur))} · ${rentAmount(cur)}</p>
+    <div class="seatChoices rentChoices">${players.map(i=>`<button data-a="rent" data-v="${i}">${seatAvatar(i)}<b>${esc(nm(i))}</b><span class="soft num">Tiền mặt ${money(S.players[i].cash)}</span></button>`).join('')||'<p class="soft">Không có người chơi khác trong bàn.</p>'}</div>
+    <button data-a="tile" data-v="${cur}">Quay lại tài sản</button>`);
 }
 function tileDlg(n){
   cur=n;const T=TILES[n],o=S.own[n],card=propCard(n);
-  if(ro())return show(`<div class="tileView">${card}<div>${o?`<p style="display:flex;gap:8px;align-items:center"><span>Của <b>${esc(nm(o.o))}</b>${T.k==='L'?', '+LV[o.l]:''}. Tiền thuê hiện tại <b>${T.k==='S'?rent(n)+' x tổng xúc xắc':money(rent(n))}</b></span></p>`:'<p>Chưa có chủ.</p>'}<button data-a="close">Đóng</button></div></div>`);
-  if(!o)return show(`<div class="tileView">${card}<div><label>Giá mua<input id="px" type="number" inputmode="numeric" min="0" step="5" value="${T.p}"></label><small class="soft">Có thể sửa giá khi được giảm giá.</small><p><b>Ai mua?</b></p>${chips('buy',act())}<p class="err" id="de"></p><button data-a="close">Đóng</button></div></div>`);
+  const category={L:'Địa danh',G:'Ga tàu',S:'Cửa hàng'}[T.k];
+  const title=`<div class="propertyHeading"><p class="soft">Ô ${pad(n)} · ${category}</p><h2>${esc(tn(n))}</h2></div>`;
+  const owner=o?`<div class="propertyOwner">${seatAvatar(o.o)}<span><b>${esc(nm(o.o))}</b>${T.k==='L'?`<small class="soft">${LV[o.l]}${!o.l&&full(o.o,T.g)?' · Đủ bộ màu':''}</small>`:''}</span>
+    <span class="num"><small class="soft">Tiền thuê</small><b>${rentAmount(n)}</b></span></div>`:'<p class="soft">Chưa có chủ.</p>';
+  if(ro())return show(`${title}<div class="tileView">${card}<div>${owner}<button data-a="close">Đóng</button></div></div>`);
+  if(!o)return show(`${title}<div class="tileView">${card}<div><label>Giá mua<input id="px" type="number" inputmode="numeric" min="0" step="5" value="${T.p}"></label><small class="soft">Có thể sửa giá khi được giảm giá.</small><p><b>Ai mua?</b></p>${chips('buy',act())}<p class="err" id="de"></p><button data-a="close">Đóng</button></div></div>`);
   const others=act().filter(i=>i!==o.o),dn=o.l?resale(n)-resale(n,o.l-1):resale(n),canBuild=T.k==='L'&&o.l<3;
-  show(`<div class="tileView">${card}<div><p style="display:flex;gap:8px;align-items:center"><span>Của <b>${esc(nm(o.o))}</b>${T.k==='L'?', '+LV[o.l]:''}. Tiền thuê hiện tại <b>${T.k==='S'?`${rent(n)} x tổng xúc xắc`:money(rent(n))}</b>${T.k==='L'&&!o.l&&full(o.o,T.g)?' <span class="soft">(x2, đủ bộ màu)</span>':''}</span></p>
-  <p><b>Ai trả tiền thuê?</b></p>${chips('rent',others)}
+  show(`${title}<div class="tileView">${card}<div>${owner}
+  <button class="go rentAction" data-a="rentPick"${others.length?'':' disabled'}>Chọn người trả thuê</button>
   <p><b>Xây dựng &amp; bán</b></p>
   ${canBuild?`<div class="add"><label>Số tiền xây dựng (ghi nhận tùy tình trạng)<input id="upPx" type="number" inputmode="numeric" min="0" step="5" value="${T.b}"></label><button data-a="up">Xây Hotel thứ ${o.l+1}</button></div>`:''}
   <div class="add"><label>Số tiền ${o.l?'phá hủy':'bán đất'} (ghi nhận tùy tình trạng)<input id="dnPx" type="number" inputmode="numeric" min="0" step="5" value="${dn}"></label><button data-a="down">${o.l?'Phá hủy Hotel thứ '+o.l:'Bán đất'}</button></div>
@@ -362,15 +413,36 @@ const dcol=id=>DECK[id.match(/^\D+/)[0]]?.[1]||'#184858';
 const cardArt=id=>`cards/${id.replace('Đ','D')}.jpg`;
 const artFallback=k=>`this.onerror=null;this.src='${ART[k]||'art/CH.jpg'}'`;
 const cchip=c=>`<button class="deck chip" style="background:${dcol(c.id)};${c.off?'opacity:.55':''}" data-a="card" data-v="${esc(c.id)}"><b>${esc(c.id)} · ${esc(c.n)}</b></button>`;
-const cbtn=(c,sm)=>`<button class="deck cardOnly" data-a="card" data-v="${esc(c.id)}"><img class="cardArt" src="${cardArt(c.id)}" onerror="${artFallback(c.id.match(/^\D+/)[0])}" alt="${esc(c.n)}">${c.off?'<b class="tag">Đang ẩn</b>':!sm&&holder(c.id)!==null?`<b class="tag">${esc(nm(holder(c.id)))} đang giữ</b>`:''}</button>`;
+function deckRow(c,held=false){
+  const k=c.id.match(/^\D+/)[0],owner=holder(c.id);
+  return `<button class="cardRow" data-a="card" data-v="${esc(c.id)}">
+    <img src="${cardArt(c.id)}" onerror="${artFallback(k)}" alt="" width="44" height="44" loading="lazy">
+    <span><b>${esc(c.n)}</b><small class="soft">${esc(c.id)}${c.off?' · Đang ẩn':held?'':owner===null?' · Trong kho':' · '+esc(nm(owner))}</small></span>
+    ${ico('next')}</button>`;
+}
 const heldAll=()=>S.players.flatMap(p=>p.hold);
-const clist=()=>{const q=cq.trim().toLowerCase();return S.cards.filter(c=>!(ro()&&c.off)).filter(c=>q?(c.id+' '+c.n+' '+c.d).toLowerCase().includes(q):c.id.startsWith(dk)).map(c=>cbtn(c)).join('')||'<p style="color:var(--ink)">Không tìm thấy thẻ.</p>'};
-function vThe(asDialog){const R=ro(),H=heldAll();
-  return`<div class="deckTools" style="margin-bottom:12px"><div class="card"><div class="sectionTitle"><h2>Tra thẻ</h2><button data-a="close">Đóng</button></div><div class="row">${Object.entries(DECK).map(([k,[n,c]])=>`<button data-a="deck" data-v="${k}" aria-pressed="${dk===k}" style="flex:1 1 90px;border-color:${c};${dk===k?`background:${c};color:#fff`:`color:${c}`}">${n}</button>`).join('')}</div><label>Tìm theo số, tên hoặc nội dung<input id="cq" type="search" placeholder="Ví dụ: CH05, sân bay" value="${esc(cq)}"></label>${R?'<p class="soft">Chỉ Ngân hàng được thêm hoặc sửa thẻ.</p>':'<div class="row"><button data-a="cedit" data-v="">Thêm thẻ</button><button data-a="creset">Khôi phục 81 thẻ gốc</button></div>'}</div>
-  ${asDialog?'':`<div class="card"><h2>Thẻ đang giữ (${H.length})</h2>${S.players.filter(p=>p.hold.length).map(p=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(p.name)}</b>${p.hold.map(c=>`<button data-a="card" data-v="${esc(c)}" style="background:${dcol(c)};color:#fff;border:0;padding:4px 12px">${esc(c)}</button>`).join('')}</div>`).join('')||'<p class="soft">Chưa ai giữ thẻ nào.</p>'}${R||!H.length?'':'<button class="go" data-a="backall">Thu hồi toàn bộ thẻ đang giữ</button><p class="soft">Dùng khi rút trúng thẻ hủy mọi hiệu ứng, hoặc khi chơi lại.</p>'}</div>`}</div><div class="cards" id="cl">${clist()}</div>${asDialog?'<button data-a="close">Đóng</button>':''}`}
-function deckDlg(k){dk=k;cq='';show(vThe(true))}
+const clist=()=>{
+  const q=simplify(cq);
+  return S.cards.filter(c=>!(ro()&&c.off)&&(q?simplify(c.id+' '+c.n+' '+c.d).includes(q):c.id.startsWith(dk)));
+};
+function renderDeckCards(){
+  const cards=clist();
+  return cards.map(c=>deckRow(c)).join('')||'<p class="soft">Không tìm thấy thẻ.</p>';
+}
+function vThe(){
+  return `<div class="deckTools">
+    <div class="sectionTitle"><h2>Kho thẻ · ${S.cards.filter(c=>!ro()||!c.off).length} thẻ</h2></div>
+    <div class="deckLinks">${Object.entries(DECK).map(([k,[n,c]])=>`<button data-a="deck" data-v="${k}" aria-pressed="${dk===k}" style="--deck:${c}">${n}</button>`).join('')}</div>
+    <label class="search">${ico('search')}<input id="cq" type="search" aria-label="Tìm thẻ" placeholder="Tìm theo mã, tên hoặc nội dung" value="${esc(cq)}"></label>
+  </div>
+  <div class="sectionTitle"><h3>${DECK[dk][0]}</h3><span class="soft" id="deck-count" aria-live="polite">${clist().length} thẻ</span></div>
+  <div class="cardList" id="cl">${renderDeckCards()}</div>
+  ${ro()?'':`<div class="row"><button class="go" data-a="cedit" data-v="">Thêm thẻ mới</button><button data-a="creset">Khôi phục 81 thẻ gốc</button></div>`}
+  <button data-a="close">Đóng</button>`;
+}
+function deckDlg(k){dk=k;cq='';show(vThe())}
 function cardDlg(id){const c=S.cards.find(c=>c.id===id),h=holder(id);
-  show(`<div class="tileView"><img src="${cardArt(id)}" onerror="${artFallback(id.match(/^\D+/)[0])}" alt="${esc(c.n)}" class="deckArt big"><div>${ro()?`<p>${h===null?'Không ai đang giữ thẻ này.':`<b>${esc(nm(h))}</b> đang giữ thẻ này.`}</p><button data-a="close">Đóng</button>`:`<p><b>Ai đang giữ thẻ này?</b></p><div class="chips"><button data-a="hold" data-v="${esc(id)}|" aria-pressed="${h===null}">Không ai</button>${act().map(i=>`<button data-a="hold" data-v="${esc(id)}|${i}" aria-pressed="${h===i}">${esc(nm(i))}</button>`).join('')}</div><div class="row"><button class="go" data-a="cpay" data-v="${esc(id)}">Ghi tiền theo thẻ</button><button data-a="cedit" data-v="${esc(id)}">Sửa thẻ</button><button data-a="close">Đóng</button></div>`}</div></div>`)}
+  show(`<div class="propertyHeading"><p class="soft">${esc(id)}</p><h2>${esc(c.n)}</h2></div><div class="tileView"><img src="${cardArt(id)}" onerror="${artFallback(id.match(/^\D+/)[0])}" alt="${esc(c.n)}" class="deckArt big"><div>${ro()?`<p>${h===null?'Không ai đang giữ thẻ này.':`<b>${esc(nm(h))}</b> đang giữ thẻ này.`}</p><button data-a="close">Đóng</button>`:`<p><b>Ai đang giữ thẻ này?</b></p><div class="chips"><button data-a="hold" data-v="${esc(id)}|" aria-pressed="${h===null}">Không ai</button>${act().map(i=>`<button data-a="hold" data-v="${esc(id)}|${i}" aria-pressed="${h===i}">${esc(nm(i))}</button>`).join('')}</div><div class="row"><button class="go" data-a="cpay" data-v="${esc(id)}">Ghi tiền theo thẻ</button><button data-a="cedit" data-v="${esc(id)}">Sửa thẻ</button><button data-a="close">Đóng</button></div>`}</div></div>`)}
 function cedit(id){const c=id?S.cards.find(c=>c.id===id):null,next=k=>k+pad(Math.max(0,...S.cards.filter(c=>c.id.startsWith(k)).map(c=>+c.id.replace(/\D/g,'')))+1);
   ask(id?`Sửa thẻ ${esc(id)}`:'Thêm thẻ',`${id?'':`<label>Chồng thẻ<select name="k" id="ck">${Object.entries(DECK).map(([k,x])=>opt(k,`${x[0]} (số mới ${next(k)})`,dk)).join('')}</select></label>`}<label>Tên thẻ<input name="n" maxlength="40" required value="${esc(c?.n)}"></label><label>Nội dung<textarea name="d" rows="4" maxlength="300" required>${esc(c?.d)}</textarea></label>`,'Lưu thẻ',f=>{
     if(!f.n.trim()||!f.d.trim())return'Nhập tên và nội dung.';const x={...(c||{id:next(f.k)}),n:f.n.trim(),d:f.d.trim()};for(const L of[S.cards,LIB]){const i=L.findIndex(y=>y.id===x.id);i<0?L.push(clone(x)):L[i]=clone(x)}if(f.k)dk=f.k;cq='';write(`${id?'Sửa':'Thêm'} thẻ ${x.id} ${x.n}`);toast(`Đã lưu ${x.id}`)},
@@ -389,19 +461,76 @@ let showAssets=false;
 function ledgerAmounts(entry){
   return ledgerChanges(entry).map(([id,value])=>`<span class="change ${value<0?'debit':'credit'}">${esc(nm(id))} <b>${sgn(value)}</b></span>`).join('');
 }
-function vSo(){const L=rows(),good=ok(),mx=Math.max(1,...act().map(total));
-  return`<div class="ledgerSwitch"><button data-a="ledgerView" data-v="history" aria-pressed="${!showAssets}">Sổ thu chi</button><button data-a="ledgerView" data-v="assets" aria-pressed="${showAssets}">Tổng tài sản</button></div>
-  <div class="two ledger ${showAssets?'assets':''}"><div class="card"><h2>Sổ thu chi</h2><label>Lọc theo người chơi<select id="fp">${opt('','Cả bàn',fp)+S.players.map(p=>opt(p.id,p.name,fp)).join('')}</select></label><div class="list" id="led">${L.slice(0,ln).map(e=>`<div class="li${e.v?' void':''}"><span><b class="x">${esc(e.w)}</b>${e.v?' <span class="soft">đã thu hồi</span>':''}<br><span class="soft num">Dòng ${e.i} · ${hm(e.h)}${fp!==''?` · Còn ${money(e.c[fp]??0)}`:''}</span><span class="changes num">${ledgerAmounts(e)}</span></span>${!ro()&&!e.v&&!e.r&&(Object.keys(e.d).length||e.x.length||e.t?.length||e.out!==undefined)?`<button data-a="fix" data-v="${e.i}">${e.x.length||e.t||e.out!==undefined?'Thu hồi':'Sửa'}</button>`:''}</div>`).join('')||'<p>Chưa có dòng nào.</p>'}</div>${L.length>ln?`<button data-a="more">Xem thêm ${L.length-ln} dòng</button>`:''}</div>
-  <div class="card"><h2>Tổng tài sản</h2><p class="soft"><span class="tag" style="background:var(--gold)"></span>Tiền mặt &nbsp; <span class="tag" style="background:var(--teal)"></span>Giá trị đất và công trình</p>${[...act()].sort((a,b)=>total(b)-total(a)).map(i=>`<div style="display:grid;gap:4px"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(nm(i))}</b><b class="num">${money(total(i))}</b></div><span class="bar" style="height:14px"><i style="width:${Math.max(0,S.players[i].cash)/mx*100}%;background:var(--gold)"></i><i style="width:${land(i)/mx*100}%;background:var(--teal)"></i></span><span class="soft num">Tiền ${money(S.players[i].cash)}, đất ${money(land(i))}</span></div>`).join('')}<p class="soft"><b style="color:var(${good?'--ok':'--bad'})">${good?'Sổ khớp.':'Sổ lệch.'}</b> Số dư mỗi người bằng vốn ban đầu cộng mọi dòng trong sổ.</p></div></div>`}
+function assetRanking(){
+  const ids=[...act()].sort((a,b)=>total(b)-total(a)),max=Math.max(1,...ids.map(total));
+  const cash=ids.reduce((sum,i)=>sum+S.players[i].cash,0),property=ids.reduce((sum,i)=>sum+land(i),0);
+  return `<section class="card assetRanking"><div class="sectionTitle"><h2>Tổng tài sản</h2><b class="soft ${ok()?'positive':'neg'}">${ok()?'Sổ khớp':'Sổ lệch'}</b></div>
+    <p class="soft assetLegend"><span>Tiền mặt</span><span>Giá trị đất</span></p>
+    <div class="list">${ids.map(i=>`<div class="rankLine num">
+      <button class="seatName" data-a="who" data-v="${i}">${seatAvatar(i)}<b>${esc(look(i).name)}</b></button><b>${money(total(i))}</b>
+      <span class="bar" aria-hidden="true"><i style="width:${Math.max(0,S.players[i].cash)/max*100}%;background:var(--gold)"></i><i style="width:${land(i)/max*100}%;background:var(--ok)"></i></span>
+      <span class="soft rankSplit"><span>${money(S.players[i].cash)}</span><span>${money(land(i))}</span></span>
+    </div>`).join('')||'<p class="soft">Chưa có người chơi.</p>'}</div>
+    <dl class="rankTotals kv num"><dt>Tiền mặt</dt><dd>${money(cash)}</dd><dt>Giá trị đất</dt><dd>${money(property)}</dd><dt>Cả bàn</dt><dd><b>${money(cash+property)}</b></dd></dl></section>`;
+}
+function ledgerEntry(e){
+  const hasMoney=Object.keys(e.d).length>0;
+  const editsMoney=hasMoney&&!e.x.length&&!e.t&&e.out===undefined;
+  const canRevoke=!ro()&&!e.v&&!e.r&&(hasMoney||e.x.length||e.t?.length||e.out!==undefined);
+  return `<article class="ledgerEntry${e.v?' void':''}">
+    <div class="entryTitle"><b class="x">${esc(e.w)}</b><span class="soft num">#${e.i} · ${hm(e.h)}</span></div>
+    <div class="changes num">${ledgerAmounts(e)}</div>
+    <div class="entryFoot"><span class="soft">${e.v?'Đã thu hồi':fp!==''?`Còn ${money(e.c[fp]??0)}`:'Đã ghi sổ'}</span>
+      ${canRevoke?`<div class="entryActions">${editsMoney?`<button data-a="redo" data-v="${e.i}" aria-label="Sửa dòng ${e.i}">Sửa</button>`:''}
+        <button data-a="fix" data-v="${e.i}" aria-label="Thu hồi dòng ${e.i}">Thu hồi</button></div>`:''}
+    </div></article>`;
+}
+function vSo(){
+  const entries=rows();
+  return `<div class="ledgerSwitch" role="group" aria-label="Nội dung sổ"><button data-a="ledgerView" data-v="history" aria-pressed="${!showAssets}">Sổ thu chi</button><button data-a="ledgerView" data-v="assets" aria-pressed="${showAssets}">Tổng tài sản</button></div>
+  <div class="ledger ${showAssets?'assets':''}"><section class="card history"><div class="sectionTitle"><h2>Giao dịch</h2><select id="fp" aria-label="Lọc theo người chơi">${opt('','Cả bàn',fp)+S.players.map(p=>opt(p.id,p.name,fp)).join('')}</select></div>
+  <div class="list" id="led">${entries.slice(0,ln).map(ledgerEntry).join('')||'<p class="soft">Chưa có dòng nào.</p>'}</div>
+  ${entries.length>ln?`<button data-a="more">Xem thêm ${entries.length-ln} dòng</button>`:''}</section>
+  ${assetRanking()}</div>`;
+}
 addEventListener('claude:export',e=>e.detail.setRows?.('#led',rows().map(e=>({'Dòng':e.i,'Giờ':hm(e.h),'Nội dung':e.w,'Tiền':dtxt(e),'Trạng thái':e.v?'Đã thu hồi':''}))));
 // ---- Bàn ----
 const bn=()=>S.bank.who==='x'?(S.bank.name||'Người ngoài'):nm(S.bank.who);
-const ptag=t=>`<span class="role">${t}</span>`;
-function vBan(){const x=S.bank.who==='x',can=act().length<MAX&&S.players.length<30;
-  return`<div class="two settings"><div class="card"><h2>Người trong bàn (${act().length})</h2><div class="row"><button class="go" data-a="padd"${can?'':' disabled'}>Thêm người chơi</button><button data-a="hand">Đổi người giữ ngân hàng</button></div><div class="list">${x?`<div class="li"><span class="pl"><b>${esc(bn())}</b>${ptag('Ngân hàng')}</span><span class="row"><button data-a="hand">Đổi vai</button></span></div>`:''}${S.players.map(p=>`<div class="li pp"><span class="pl"><b>${esc(p.name)}</b>${p.out?'<span class="soft">đã rời bàn</span>':ptag('Người chơi')+(S.bank.who===p.id?ptag('Ngân hàng'):'')}</span><span class="row">${p.out?`<button data-a="rejoin" data-v="${p.id}"${can?'':' disabled'}>Vào lại</button>`:`<button data-a="profile" data-v="${p.id}">Tên và ảnh bìa</button><button data-a="pass" data-v="${p.id}">Chuyển tài sản</button><button class="removePlayer" data-a="removePlayer" data-v="${p.id}">Xóa người chơi</button>`}</span></div>`).join('')}</div></div>
-  <div class="roomOptions"><div class="card"><h2>Ngân hàng: ${esc(bn())}</h2><p>${x?'Chỉ làm Ngân hàng, không có ghế chơi.':'Vừa chơi vừa làm Ngân hàng.'}</p></div>
-  <div class="card shareRoom"><h2>Chia sẻ bàn chơi</h2><p>${liveTxt()}</p>${mode==='bank'?(roomId?'<button class="go" data-a="invite">Xem mã QR và liên kết mời</button>':'<button class="go" data-a="online"'+(creating?' disabled':'')+'>Tạo phòng trực tuyến</button>')+'<button data-a="role" data-v="player">Xem thử giao diện người chơi</button>':''}</div>
-  <details class="card restart"><summary>Chơi lại hoặc tạo bàn mới</summary><div class="row"><button data-a="again">Chơi lại với nhóm hiện tại</button><button data-a="new">Tạo bàn mới</button></div></details></div></div>`}
+function manageSeatDlg(i){
+  const p=S.players[i];
+  if(!p)return;
+  const canJoin=act().length<MAX;
+  show(`<h2>${esc(p.name)} · Ghế ${pad(i+1)}</h2>
+    ${p.out?`<button class="go" data-a="rejoin" data-v="${i}"${canJoin?'':' disabled'}>Vào lại</button>`:
+      `<button data-a="profile" data-v="${i}">${ico('note')} Tên và ảnh bìa</button>
+      <button data-a="pass" data-v="${i}">${ico('swap')} Chuyển tài sản</button>
+      <button class="removePlayer" data-a="removePlayer" data-v="${i}">${ico('minus')} Xóa người chơi</button>`}
+    <button data-a="close">Đóng</button>`);
+}
+function vBan(){
+  const outsider=S.bank.who==='x',canAdd=act().length<MAX&&S.players.length<30;
+  return `<div class="two settings">
+    <section class="tablePeople"><div class="sectionTitle"><h2>Người trong bàn <em>${act().length}</em></h2>
+      <button class="iconButton themeButton" data-a="padd" aria-label="Thêm người chơi"${canAdd?'':' disabled'}>${ico('plus')}</button></div>
+      <div class="card peopleList">${S.players.map(p=>`<div class="personLine">
+        ${seatAvatar(p.id)}<span><b>${esc(p.name)}</b><small class="soft">${p.out?'Đã rời bàn':S.bank.who===p.id?'Ngân hàng · ':''}${p.out?'':'Ghế '+pad(p.id+1)}</small></span>
+        ${p.out?'':`<b class="num">${money(total(p.id))}</b>`}
+        <button class="iconButton" data-a="manageSeat" data-v="${p.id}" aria-label="Quản lý ghế ${esc(p.name)}">${ico('more')}</button>
+      </div>`).join('')||'<p class="soft">Chưa có người chơi.</p>'}</div>
+      <button data-a="padd"${canAdd?'':' disabled'}>${ico('plus')} Thêm người chơi</button>
+    </section>
+    <div class="roomOptions">
+      <section class="card roomOwner"><div><h2>${ico('bank')} ${esc(bn())}</h2><p class="soft">${outsider?'Giữ Ngân hàng':'Giữ Ngân hàng và chơi ở ghế '+pad(+S.bank.who+1)}</p></div><button class="themeButton" data-a="hand">Đổi vai</button></section>
+      <section class="card shareRoom">
+        <h2>${roomId?`Phòng ${esc(roomId)} · ${netErr?'Mất kết nối':ready?'Đã đồng bộ':'Đang kết nối'}`:'Đang chơi trên máy'}</h2>
+        <p class="soft">${roomId?esc(liveTxt()):'Mời bạn vào phòng để theo dõi ván chơi.'}</p>
+        ${roomId?`<button class="go" data-a="invite" ${ready?'':'disabled'}>Mã QR và liên kết mời</button>`:`<button class="go" data-a="online" ${creating?'disabled':''}>Tạo phòng trực tuyến</button>`}
+        <button data-a="role" data-v="player">${ico('eye')} Xem thử giao diện người chơi</button>
+      </section>
+      <details class="card restart"><summary>Chơi lại hoặc tạo bàn mới</summary><div class="row"><button data-a="again">Chơi lại với nhóm hiện tại</button><button data-a="new">Tạo bàn mới</button></div></details>
+    </div>
+  </div>`;
+}
 function newDlg(){const L=S.players.filter(p=>!p.out),code=pendingCode||genCode();ask('Tạo bàn mới',`<p class="soft">Bàn mới sẽ thay thế bàn hiện tại và sổ thu chi trên máy này.</p><div class="f2"><label>Mã phòng (3 số)<input name="code" id="rcode" maxlength="3" inputmode="numeric" pattern="[0-9]{3}" required value="${esc(code)}"></label><label>Mã PIN Ngân hàng (1 số)<input name="pin" id="rpin" maxlength="1" inputmode="numeric" pattern="[0-9]" required value="${genPin()}"></label></div><div class="f2"><label>Số người chơi<select name="np" id="np">${Array.from({length:MAX-1},(_,i)=>opt(i+2,i+2+' người',Math.min(MAX,Math.max(2,L.length)))).join('')}</select></label><label>Vốn ban đầu mỗi người<input id="cap" type="number" inputmode="numeric" min="0" step="50" value="1500"></label></div><div style="display:grid;gap:8px">${Array.from({length:MAX},(_,i)=>`<div class="pr" style="display:grid;grid-template-columns:1fr 120px;gap:8px"><input name="n${i}" id="n${i}" maxlength="24" aria-label="Tên ghế ${i+1}" value="${esc(L[i]?.name||'Người '+(i+1))}"><input name="c${i}" id="c${i}" type="number" inputmode="numeric" min="0" step="50" aria-label="Vốn ghế ${i+1}" value="1500"><label class="seatCover"><img src="art/${L[i]?.cover||defaultCover(i)}.jpg" alt="">${coverSelect(i,L[i]?.cover||defaultCover(i),'cover'+i)}</label></div>`).join('')}</div><label>Ai giữ ngân hàng?<select name="bk" id="nb"></select></label><label id="bnl">Tên người giữ Ngân hàng<input name="bn" maxlength="24" value="${esc(S.bank.who==='x'?S.bank.name:'')}" placeholder="Ví dụ: Hà"></label>`,'Xác nhận tạo bàn',async f=>{
     if(!/^\d{3}$/.test(f.code))return 'Mã phòng phải có đúng 3 chữ số.';
     if(!/^\d$/.test(f.pin))return 'Mã PIN phải có đúng 1 chữ số.';
@@ -476,14 +605,39 @@ function removePlayerDlg(i){
 }
 // ---- giao diện người chơi: chỉ xem ----
 const ro=()=>mode==='watch'||role==='player';
+function recentTransactions(id=null){
+  const entries=S.led.filter(e=>!e.v&&!e.r&&(id===null||e.d[id]!==undefined)).slice(id===null?-4:-6).reverse();
+  return `<section class="card recent"><div class="sectionTitle"><h2>Giao dịch gần đây</h2><button class="textButton" data-a="hist" data-v="${id??''}">Xem đầy đủ</button></div>
+    <div class="list">${entries.map(e=>`<div class="li"><span><b>${esc(e.w)}</b><small class="soft num">${hm(e.h)}</small></span>
+    ${id===null?`<span class="changes num">${ledgerAmounts(e)}</span>`:`<b class="num ${e.d[id]<0?'neg':'positive'}">${sgn(e.d[id])}</b>`}</div>`).join('')||'<p class="soft">Chưa có giao dịch.</p>'}</div>
+  </section>`;
+}
 function vToi(){
-  if(me===null||!S.players[me]||S.players[me].out)return`<div class="card"><h2>Bạn là ai?</h2><p>Chọn tên để xem tiền, đất và thẻ của mình.</p>${`<div class="chips">${act().map(i=>`<button data-a="me" data-v="${i}">${esc(nm(i))}</button>`).join('')}</div>`}</div>`;
-  const p=S.players[me],m=mine(me),L=S.led.filter(e=>!e.v&&!e.r&&e.d[me]!==undefined).slice(-6).reverse();
-  return`<div class="two"><div style="display:grid;gap:12px;align-content:start"><div class="card"><div style="display:flex;gap:10px;align-items:center"><h2 style="flex:1">${esc(look(me).name)}</h2><button data-a="me" data-v="">Đổi ghế</button></div><button data-a="profile" data-v="${me}">Tên và ảnh bìa</button><div class="wallet num" style="background:linear-gradient(90deg,#112953fa,#11295385),url('art/${look(me).cover}.jpg') center / cover" data-player="${me}" data-cash="${p.cash}"><span>Tiền mặt</span><strong>${money(p.cash)}</strong><div><span>Giá trị đất<b>${money(land(me))}</b></span><span>Tổng tài sản<b>${money(total(me))}</b></span></div></div><span class="bar" aria-hidden="true"><i style="flex:${land(me)};background:var(--teal)"></i><i style="flex:${Math.max(0,p.cash)};background:var(--gold)"></i></span></div>
-  <div class="card"><h2>Thẻ đang giữ (${p.hold.length})</h2>${p.hold.map(c=>S.cards.find(x=>x.id===c)).filter(Boolean).map(c=>cchip(c)).join('')||'<p class="soft">Bạn chưa giữ thẻ nào.</p>'}</div></div>
-  <div style="display:grid;gap:12px;align-content:start"><div class="card"><h2>Đất của tôi (${m.length})</h2><div class="list">${m.map(prow).join('')||'<p class="soft">Bạn chưa có đất.</p>'}</div></div>
-  <div class="card"><h2>Giao dịch gần đây</h2><div class="list">${L.map(e=>`<div class="li"><span>${esc(e.w)}<br><span class="soft">${hm(e.h)}</span></span><b class="num" style="color:var(${e.d[me]<0?'--bad':'--ok'})">${sgn(e.d[me])}</b></div>`).join('')||'<p class="soft">Chưa có.</p>'}</div><button data-a="hist" data-v="${me}">Xem đầy đủ</button></div></div></div>`}
-const vCa=()=>`<div class="all">${[...act()].sort((a,b)=>total(b)-total(a)).map(i=>pcard(i,true)).join('')}</div>`;
+  if(me===null||!S.players[me]||S.players[me].out)return `<section class="card seatSelect"><h2>Bạn là ai?</h2>${seatChoices('me')}${mode==='watch'?'<button data-a="seat" data-v="watch">Chỉ xem cả bàn</button>':''}</section>`;
+  const p=S.players[me],properties=mine(me),cards=p.hold.map(c=>S.cards.find(x=>x.id===c)).filter(Boolean);
+  return `<div class="two personal"><div class="personalMain">
+    <section class="wallet num" style="--art:url('art/${look(me).cover}.jpg')" data-player="${me}" data-cash="${p.cash}">
+      <div class="sectionTitle"><h2>Tổng tài sản</h2><div class="walletActions">
+        ${mode==='bank'?'<button data-a="me" data-v="">Đổi ghế</button>':''}
+        <button class="iconButton" data-a="profile" data-v="${me}" aria-label="Tên và ảnh bìa">${ico('note')}</button>
+      </div></div>
+      <strong>${money(total(me))}</strong>
+      <div class="walletSplit"><span>Tiền mặt<b>${money(p.cash)}</b></span><span>Giá trị đất<b>${money(land(me))}</b></span></div>
+      <span class="bar" aria-hidden="true"><i style="flex:${Math.max(0,p.cash)}"></i><i style="flex:${land(me)}"></i></span>
+    </section>
+    <section class="personalCards"><div class="sectionTitle"><h2>Thẻ đang giữ · ${cards.length}</h2>${cards.length?`<button class="textButton" data-a="heldCards" data-v="${me}">Xem thẻ</button>`:''}</div>
+      ${cards.length?`<div class="chips">${cards.map(cchip).join('')}</div>`:'<p class="soft">Bạn chưa giữ thẻ nào.</p>'}</section>
+    <section><div class="sectionTitle"><h2>Tài sản của tôi · ${properties.length}</h2><button class="textButton" data-a="openMap">Bản đồ</button></div>
+      <div class="list">${properties.map(prow).join('')||'<p class="soft">Bạn chưa có đất.</p>'}</div></section>
+    </div><div class="personalSide">${recentTransactions(me)}<div class="personalRanking">${assetRanking()}</div></div></div>`;
+}
+function vCa(){
+  const ids=[...act()].sort((a,b)=>total(b)-total(a));
+  return `<div class="two tableView"><div class="players">
+    <div class="sectionTitle"><h2>Cả bàn</h2><span class="soft">Theo tổng tài sản</span></div>
+    ${ids.length>=8?roster(ids,true):`<div class="all">${ids.map(i=>pcard(i,true)).join('')||'<p class="card soft">Chưa có người chơi.</p>'}</div>`}
+  </div><div class="tableSide">${recentTransactions()}<div class="tableRanking">${assetRanking()}</div></div></div>`;
+}
 // ---- đồng bộ: máy Ngân hàng ghi, máy khác chỉ xem ----
 let mode='bank',ref=null,ready=false,canW=null,roomId=null,roomPin=null,unsubscribe=null;
 let creating=false,dirty=false,tmr=0,lastSent='',inFlight='',sending=null,netErr='',cachedRoom=null,pendingCode=null;
@@ -580,7 +734,10 @@ function restoreSeat(){
   if(seat!==null&&/^\d+$/.test(seat)&&act().includes(+seat)){me=+seat;role='player';tab='toi';return false}
   me=null;role='player';tab='toi';return true;
 }
-function seatDlg(){show(`<h2>Bạn là ai trong bàn?</h2><div class="chips">${act().map(i=>`<button data-a="seat" data-v="${i}">${esc(nm(i))}</button>`).join('')}</div><button data-a="seat" data-v="watch">Chỉ xem chung</button>`)}
+function seatChoices(action){
+  return `<div class="seatChoices">${act().map(i=>`<button data-a="${action}" data-v="${i}">${seatAvatar(i)}<span><b>${esc(look(i).name)}</b><small class="soft">${S.bank.who===i?'Ngân hàng · ':''}Ghế ${pad(i+1)}</small></span>${ico('next')}</button>`).join('')||'<p class="soft">Chưa có người chơi.</p>'}</div>`;
+}
+function seatDlg(){show(`<h2>Bạn là ai?</h2>${seatChoices('seat')}<button data-a="seat" data-v="watch">Chỉ xem cả bàn</button>`)}
 function chooseSeat(v){if(mode!=='watch'||(v!=='watch'&&!act().includes(+v)))return;rememberSeat(v);me=v==='watch'?null:+v;role=v==='watch'?'bank':'player';tab=v==='watch'?'ca':'toi';dlg.close();draw()}
 function got(sn,uid){
   if(sn.metadata.hasPendingWrites||(!ready&&sn.metadata.fromCache))return;
@@ -618,8 +775,13 @@ function claimDlg(){
 }
 // ---- vẽ ----
 const dlg=$('#dlg');let onOk=null;
-function show(h){dlg.innerHTML=`<div>${h}</div>`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-function ask(t,b,okT,fn,extra=''){dlg.innerHTML=`<form id="df"><h2>${t}</h2>${b}<p class="err" id="de"></p><div class="row"><button class="go">${okT}</button><button type="button" data-a="close">Đóng</button>${extra}</div></form>`;onOk=fn;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+function labelDialog(){
+  const heading=dlg.querySelector('h2');
+  if(heading){heading.id='dialog-title';dlg.setAttribute('aria-labelledby',heading.id)}
+  else dlg.removeAttribute('aria-labelledby');
+}
+function show(h){dlg.innerHTML=`<div>${h}</div>`;labelDialog();if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+function ask(t,b,okT,fn,extra=''){dlg.innerHTML=`<form id="df"><h2>${t}</h2>${b}<p class="err" id="de"></p><div class="row"><button class="go">${okT}</button><button type="button" data-a="close">Đóng</button>${extra}</div></form>`;onOk=fn;labelDialog();if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 dlg.addEventListener('close',()=>document.body.append(tel));
 dlg.addEventListener('cancel',e=>{if(dlg.querySelector('form[data-pending]'))e.preventDefault()});
 dlg.addEventListener('submit',async e=>{
@@ -633,9 +795,32 @@ dlg.addEventListener('submit',async e=>{
   if(result)form.querySelector('#de').textContent=result;else{dlg.close();draw()}
 });
 const NAV=()=>ro()?[['toi','Của tôi'],['ca','Cả bàn'],['map','Bản đồ'],['so','Sổ thu chi']]:[['tien','Tiền'],['map','Bản đồ'],['so','Sổ thu chi'],['ban','Bàn chơi']];
+function drawRole(){
+  const watching=mode==='watch',preview=!watching&&ro(),bankName=esc(bn());
+  const selected=act().includes(me)?esc(look(me).name):tab==='ca'?'Cả bàn':'Chọn ghế';
+  document.body.dataset.view=ro()?'player':'bank';
+  $('#roomTools').innerHTML=watching
+    ?roomId&&ready?'<button data-a="claim" aria-label="Nhận quyền bằng PIN">PIN</button>':''
+    :roomId?ready?'<button class="themeButton" data-a="invite" aria-label="Mời người chơi">Mời</button>':''
+    :'<button class="themeButton" data-a="join" aria-label="Vào phòng">Vào</button>';
+  $('#bk').innerHTML=`<button class="roleBar" data-a="${preview?'role':'viewRole'}"${preview?' data-v="bank"':watching&&!ready?' disabled':''}${preview?'':' aria-haspopup="dialog"'}>
+    <strong>${ico(ro()?'eye':'bank')} <span>${preview?'Xem thử':watching?selected:'Ngân hàng'}</span></strong>
+    <span class="roleInfo">${preview?'Về Ngân hàng':watching?'Chỉ xem · NH '+bankName:bankName+' · Được ghi sổ'}</span>
+    <span class="roleAction">${preview?'':watching?'Đổi ghế':'Đổi góc nhìn'}${ico(preview?'next':'swap')}</span>
+  </button>`;
+}
+function roleDlg(){
+  if(mode==='watch'){if(ready)seatDlg();return}
+  show(`<h2>Góc nhìn trên máy này</h2><div class="roleMenu">
+    <button class="themeButton" data-a="close">${ico('bank')} Ngân hàng · Được ghi sổ</button>
+    <button data-a="role" data-v="player">${ico('eye')} Xem thử vai người chơi</button>
+    <button data-a="hand">${ico('swap')} Đổi người giữ Ngân hàng</button>
+  </div>`);
+}
 function draw(){
-  const notesExpanded=$('.transfer details')?.open, mapQuery=$('#findTile')?.value,tilesTop=$('#tiles')?.scrollTop,transferTop=$('.transfer, #calc')?.scrollTop;
-  const foc=document.activeElement,fk=foc?.dataset?.a&&!dlg.open?`#v [data-a="${foc.dataset.a}"][data-v="${CSS.escape(foc.dataset.v||'')}"]`:null,sx=$('.pre')?.scrollLeft||0;
+  const notesExpanded=$('.transfer details')?.open, mapQuery=$('#findTile')?.value,tilesTop=$('#tiles')?.scrollTop,transferTop=(transferSheet.open?transferSheet:$('.transfer, #calc'))?.scrollTop;
+  const foc=document.activeElement,controlArea=transferSheet.contains(foc)?'#transferSheet':'#v';
+  const fk=foc?.dataset?.a&&!dlg.open?`${controlArea} [data-a="${foc.dataset.a}"]${foc.hasAttribute('data-v')?`[data-v="${CSS.escape(foc.dataset.v)}"]`:''}`:null,sx=$('.pre')?.scrollLeft||0;
   if(!NAV().some(x=>x[0]===tab))tab=NAV()[0][0];
   const previousTab=$('nav [aria-selected=true]');
   if(previousTab?.dataset.tab!==tab||$('nav button')?.dataset.tab!==NAV()[0][0]){
@@ -643,25 +828,33 @@ function draw(){
     $('nav').innerHTML=NAV().map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}">${ico(k)}${t}</button>`).join('');
     slideTab(origin,$('nav [aria-selected=true]'));
   }
-  $('#roomTools').innerHTML=mode==='bank'?(roomId?(ready&&!ro()?`<button class="go" data-a="invite">${ico('ca')} Mời bạn</button>`:''):`<button class="go" data-a="join">${ico('login')} Vào phòng</button>`):'';
-  $('#bk').innerHTML=mode==='bank'?`<span class="sw" role="group" aria-label="Vai đang xem"><button data-a="role" data-v="bank" aria-pressed="${!ro()}">${ico('bank')} Ngân hàng</button><button data-a="role" data-v="player" aria-pressed="${ro()}">${ico('toi')} Người chơi</button></span>`:`<span>Ngân hàng: ${esc(bn())}</span>${roomId&&ready?'<button data-a="claim">Nhận quyền bằng PIN</button>':''}`;
+  drawRole();
   $('#demo').innerHTML=roomId&&netErr?`<div class="warn"><span>${esc(netErr)}</span></div>`:roomId&&!ready?`<div class="warn"><span>${esc(liveTxt())}</span></div>`:mode==='watch'&&demo&&ready?'<div class="warn"><span>Ngân hàng chưa mở bàn. Đây là bàn mẫu.</span></div>':mode==='watch'&&netErr?`<div class="warn"><span>${esc(netErr)}</span></div>`:'';
   $('#v').innerHTML=roomId&&!ready?'<div class="card"><p>Đang chờ dữ liệu phòng.</p></div>':{tien:vTien,map:vMap,so:vSo,ban:vBan,toi:vToi,ca:vCa}[tab]();
+  drawTransferSheet();
   if(notesExpanded&&$('.transfer details')&&(ex||note||why))$('.transfer details').open=true;
   if($('#findTile')&&mapQuery){$('#findTile').value=mapQuery;findTiles(mapQuery);if(foc?.id==='findTile')$('#findTile').focus({preventScroll:true})}
   if($('#tiles')&&tilesTop)$('#tiles').scrollTop=tilesTop;
-  if(transferTop&&$('.transfer, #calc'))$('.transfer, #calc').scrollTop=transferTop;
-  fitSeats();
+  const transferScroller=transferSheet.open?transferSheet:$('.transfer, #calc');
+  if(transferTop&&transferScroller)transferScroller.scrollTop=transferTop;
   decorate(tab,act().length,demo,roomId);if($('.pre'))$('.pre').scrollLeft=sx;if(fk)$(fk)?.focus({preventScroll:true});save();
 }
 const go=t=>{if(dlg.open){if(dlg.querySelector('form[data-pending]'))return;dlg.close()}tab=t;draw();scrollTo(0,0)};
 const redoWho=(i,m,e)=>{draw();whoDlg(i);toast(m,e?.i)};
-const VIEW=new Set(['profile','join','close','who','tile','deck','deckhit','card','hist','ledgerView','more','role','me','claim','seat']);
+const VIEW=new Set(['viewRole','openMap','heldCards','profile','join','invite','close','who','tile','deck','deckhit','card','hist','ledgerView','more','role','me','claim','seat']);
 const A={
+  openMap:()=>go('map'),
+  viewRole:roleDlg,
+  heldCards:v=>{
+    if(+v!==me||!act().includes(me))return;
+    const cards=S.players[me].hold.map(id=>S.cards.find(c=>c.id===id)).filter(Boolean);
+    show(`<h2>Thẻ đang giữ · ${cards.length}</h2><div class="cardList">${cards.map(c=>deckRow(c,true)).join('')}</div><button data-a="close">Đóng</button>`);
+  },
+  manageSeat:v=>manageSeatDlg(+v),
   join:()=>{if(!roomId&&mode==='bank')startDlg()},
   compact:()=>{compact=!compact;try{localStorage.setItem('txa-compact',String(compact))}catch{}draw()},
 
-  fold:()=>{fold=!fold;draw()},role:v=>{tel.textContent='';if(mode!=='bank')return;role=v;if(v==='player'&&me===null&&S.bank.who!=='x')me=S.bank.who;tab=v==='player'?'toi':'tien';draw();scrollTo(0,0)},
+  fold:()=>{fold=!fold;draw()},role:v=>{tel.textContent='';if(mode!=='bank')return;if(dlg.open)dlg.close();role=v;if(v==='player'&&me===null&&S.bank.who!=='x')me=S.bank.who;tab=v==='player'?'toi':'tien';draw();scrollTo(0,0)},
   me:v=>{me=v===''?null:+v;if(mode==='watch')role='player';rememberSeat(v);draw();scrollTo(0,0)},seat:chooseSeat,claim:claimDlg,invite:inviteDlg,online:onlineDlg,
   copyinvite:async()=>{const input=$('#invite-link');input.select();try{await navigator.clipboard.writeText(input.value);toast('Đã sao chép link')}catch{toast('Chạm giữ link để sao chép')}},
   addl:v=>{const n=+$('#al').value,a=Math.max(0,Math.round(+$('#ap').value||0)),i=+v;if(S.players[i].cash<a)return $('#de').textContent=`${nm(i)} chỉ có ${money(S.players[i].cash)}, không đủ.`;redoWho(i,`Đã mua ${tn(n)}`,write(`${nm(i)} mua ${tn(n)}`,{[i]:-a},[setOwn(n,i)]))},
@@ -678,11 +871,11 @@ const A={
   toggleTransfer:()=>{
     transferCollapsed=!transferCollapsed;
     draw();
-    $('[data-a="toggleTransfer"]').focus({preventScroll:true});
+    if(transferCollapsed)$('[data-a="toggleTransfer"]')?.focus({preventScroll:true});
   },
-  manual:()=>{route.manual=true;fold=false;draw()},
+  manual:()=>{route.manual=true;fold=false;draw();$('#calc')?.scrollIntoView({block:'nearest'})},
   autoGroup:()=>{if(Object.keys(st).length||edit)return ask('Bỏ giao dịch đang soạn?','<p>Các khoản chưa ghi sẽ được xóa.</p>','Bỏ bản nháp',reset);route.manual=false;draw()},
-  numbers:()=>{route.open=!route.open;draw();if(route.open)$('.transfer').scrollIntoView({block:'nearest'})},
+  numbers:()=>{route.open=!route.open;draw();if(route.open)(transferSheet.open?$('#keys'):$('.transfer'))?.scrollIntoView({block:'nearest'})},
   swapRoute:()=>{[route.from,route.to]=[route.to,route.from];draw()},
   amount:v=>{ex=v;draw()},sendGroup,
   peer:i=>{route.omit=route.omit.includes(i)?route.omit.filter(j=>j!==i):[...route.omit,i];draw()},
@@ -690,31 +883,52 @@ const A={
   pre:v=>{const p=PRE.find(x=>x[0]===v);why=why===v?'':v;if(why&&p[1])ex=p[1];draw()},who:v=>whoDlg(+v),
   undo:v=>{const r=revoke(+v,`Hoàn tác dòng ${v}`);draw();toast(r||'Đã hoàn tác')},
   tile:v=>tileDlg(+v),
+  rentPick:rentPicker,
   buy:v=>{const a=price();deal(`${nm(v)} mua ${tn(cur)}`,{[v]:-a},[setOwn(cur,+v)])},
   up:()=>{const o=S.own[cur],amt=Math.max(0,Math.round(+$('#upPx').value||0));deal(`${nm(o.o)} xây Hotel thứ ${o.l+1} ở ${tn(cur)}`,{[o.o]:-amt},[setOwn(cur,o.o,o.l+1)])},
   down:()=>{const o=S.own[cur],amt=Math.max(0,Math.round(+$('#dnPx').value||0));deal(`${nm(o.o)} ${o.l?'phá hủy Hotel thứ '+o.l+' ở':'bán đất'} ${tn(cur)}`,{[o.o]:amt},[setOwn(cur,o.l?o.o:null,o.l-1)])},
   free:v=>{const o=S.own[cur];deal(v>0?`${nm(o.o)} được xây miễn phí ở ${tn(cur)}`:`${tn(cur)} mất 1 cấp`,{},[setOwn(cur,o.o,o.l+ +v)])},
   move:v=>{const o=S.own[cur],a=price();deal(`${tn(cur)} sang tên cho ${nm(v)}`,{[v]:-a,[o.o]:a},[setOwn(cur,+v,o.l)])},
   rent:v=>{const o=S.own[cur],T=TILES[cur];reset();transferCollapsed=false;why='Tiền thuê';note=tn(cur);dlg.close();if(T.k==='S'){route.from=String(v);route.to=String(o.o);route.open=true;ex=rent(cur)+'×';go('tien');toast(`Nhập tổng điểm xúc xắc để tính tiền thuê`)}else{route.from=String(v);route.to=String(o.o);ex=String(rent(cur))};go('tien')},
-  deck:v=>{dk=v;cq='';if(dlg.open&&dlg.querySelector('#cl'))show(vThe(true));else draw()},deckhit:v=>deckDlg(v),card:v=>cardDlg(v),cedit:v=>cedit(v),
+  deck:v=>{dk=v;cq='';if(dlg.open&&dlg.querySelector('#cl'))show(vThe());else draw()},deckhit:v=>deckDlg(v),card:v=>cardDlg(v),cedit:v=>cedit(v),
   cpay:v=>{const c=S.cards.find(c=>c.id===v);reset();route.manual=true;fold=false;why='Thẻ';note=`${c.id} ${c.n}`.slice(0,60);dlg.close();go('tien')},
   coff:v=>{for(const L of[S.cards,LIB]){const c=L.find(c=>c.id===v);if(c)c.off=!c.off}dlg.close();draw()},
   cdel:v=>ask(`Xóa thẻ ${esc(v)}?`,'<p>Thẻ sẽ mất khỏi kho. Các dòng đã ghi trong sổ vẫn còn.</p>','Xóa thẻ',()=>{S.cards=S.cards.filter(c=>c.id!==v);LIB=LIB.filter(c=>c.id!==v);write(`Xóa thẻ ${v}`,{},[],holder(v)===null?{}:{t:give([v],null)})}),
   creset:()=>ask('Khôi phục 81 thẻ gốc?','<p>Các thẻ bạn thêm hoặc sửa sẽ mất.</p>','Khôi phục',()=>{LIB=clone(CARDS0);S.cards=clone(CARDS0);S.players.forEach(p=>p.hold=p.hold.filter(h=>S.cards.some(c=>c.id===h)));write('Khôi phục 81 thẻ gốc')}),
   ledgerView:v=>{showAssets=v==='assets';draw()},
   hist:v=>{showAssets=false;fp=v;ln=60;dlg.close();go('so')},more:()=>{ln+=60;draw()},
-  fix:v=>{const e=S.led.find(e=>e.i===+v);if(e.x.length||e.t||e.out!==undefined)return ask(`Thu hồi dòng ${v}?`,`<p><b>${esc(e.w)}</b></p><p>Tiền, đất và thẻ trong dòng này về như trước.${e.out!==undefined?' Người chơi sẽ trở lại bàn.':''}${Object.keys(e.d).length?`<br>Đã ghi: ${esc(dtxt(e))}`:''}</p>`,'Thu hồi',()=>{const r=revoke(+v);if(!r)toast(`Đã thu hồi dòng ${v}`);return r});
-    ask(`Sửa dòng ${v}`,`<p><b>${esc(e.w)}</b><br>${esc(dtxt(e))}</p><p class="soft">Thu hồi để trả tiền về như cũ. Ghi lại để nhập số mới ở màn hình Tiền.</p>`,'Chỉ thu hồi',()=>{const r=revoke(+v);if(!r)toast(`Đã thu hồi dòng ${v}`);return r},`<button type="button" data-a="redo" data-v="${v}">Ghi lại số đúng</button>`)},
-  redo:v=>{const e=S.led.find(e=>e.i===+v);if(Object.keys(e.d).some(i=>S.players[i].out))return $('#de').textContent='Người liên quan đã rời bàn.';reset();edit=+v;st={...e.d};note=e.w.replace(/ \(thay dòng \d+\)$/,'').slice(0,60);dlg.close();go('tien');toast('Chạm ✕ ở số cần sửa, rồi nhập lại')},
+  fix:v=>{
+    const e=S.led.find(e=>e.i===+v);
+    if(!e||e.v||e.r)return;
+    ask(`Thu hồi dòng ${v}?`,`<p><b>${esc(e.w)}</b></p><p>Hoàn lại các thay đổi trong dòng này.${e.out!==undefined?' Người chơi sẽ trở lại bàn.':''}</p>${Object.keys(e.d).length?`<p class="soft">${esc(dtxt(e))}</p>`:''}`,'Thu hồi',()=>{
+      const result=revoke(+v);
+      if(!result)toast(`Đã thu hồi dòng ${v}`);
+      return result;
+    });
+  },
+  redo:v=>{const e=S.led.find(e=>e.i===+v);if(!e||e.v||e.r)return;if(Object.keys(e.d).some(i=>S.players[i].out))return toast('Người liên quan đã rời bàn.');reset();edit=+v;st={...e.d};note=e.w.replace(/ \(thay dòng \d+\)$/,'').slice(0,60);dlg.close();go('tien');toast('Chạm ✕ ở số cần sửa, rồi nhập lại')},
   hand:handDlg,
   padd:()=>{if(act().length>=MAX||S.players.length>=30)return toast('Bàn đã đủ người chơi.');return ask('Thêm người chơi mới',`<div class="f2"><label>Tên<input name="n" maxlength="24" required></label><label>Vốn<input name="c" type="number" inputmode="numeric" min="0" step="50" value="1500"></label></div><label>Ảnh bìa${coverSelect(S.players.length,defaultCover(S.players.length),'cover')}</label>`,'Thêm',f=>{if(!f.n.trim())return'Nhập tên.';const c=Math.max(0,Math.round(+f.c||0));S.players.push({id:S.players.length,name:f.n.trim(),cover:+f.cover,init:c,cash:c,hold:[],out:false});demo=false;write(`${f.n.trim()} vào bàn, vốn ${money(c)}`)})},
 };
 document.addEventListener('click',e=>{const t=e.target.closest('nav [data-tab]');if(t)return go(t.dataset.tab);
-  if(e.target.closest('.transfer.collapsed .sectionTitle')&&!e.target.closest('button')&&matchMedia('(max-width:699px)').matches)return A.toggleTransfer();const b=e.target.closest('[data-a]');if(b&&!b.disabled&&(!creating||b.dataset.a==='close')&&(!ro()||VIEW.has(b.dataset.a)))A[b.dataset.a]?.(b.dataset.v,b)});
+  const b=e.target.closest('[data-a]');if(b&&!b.disabled&&(!creating||b.dataset.a==='close')&&(!ro()||VIEW.has(b.dataset.a)))A[b.dataset.a]?.(b.dataset.v,b)});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='fp'){fp=t.value;ln=60;draw()}
   if(t.id==='al'){$('#ap').value=TILES[t.value].p;const img=$('#alArt');if(img&&ART[artKey(+t.value)])img.src=ART[artKey(+t.value)]}});
-document.addEventListener('input',e=>{if(e.target.id==='findTile')findTiles(e.target.value);if(e.target.id==='cq'){cq=e.target.value;$('#cl').innerHTML=clist()}if(e.target.id==='note'){note=e.target.value;save()}});
-document.addEventListener('keydown',e=>{if(ro()||creating||tab!=='tien'||dlg.open||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k={'*':'×',x:'×','/':'÷',Backspace:'⌫',Escape:'C','=':'='}[e.key]||e.key;if(/^[0-9+\-×÷=C⌫]$/.test(k)){e.preventDefault();key(k)}});
+document.addEventListener('input',e=>{
+  const {id,value}=e.target;
+  if(id==='findTile')findTiles(value);
+  if(id==='cq'){
+    cq=value;
+    $('#cl').innerHTML=renderDeckCards();
+    $('#deck-count').textContent=clist().length+' thẻ';
+  }
+  if(id==='note'){note=value;save()}
+});
+document.addEventListener('keydown',e=>{
+  if(ro()||creating||tab!=='tien'||dlg.open||$('#display').open||(transferSheet.open&&e.key==='Escape')||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  const k={'*':'×',x:'×','/':'÷',Backspace:'⌫',Escape:'C','=':'='}[e.key]||e.key;
+  if(/^[0-9+\-×÷=C⌫]$/.test(k)){e.preventDefault();key(k)}
+});
 function sample(){
   newBook(['An','Bình','Chi','Dũng'].map(name=>({name,cash:1500})),LIB,1,0);const by=(i,n)=>write(`${nm(i)} mua ${tn(n)}`,{[i]:-TILES[n].p},[setOwn(n,i)]),up=n=>{const o=S.own[n];write(`${nm(o.o)} xây ${LV[o.l+1]} ở ${tn(n)}`,{[o.o]:-TILES[n].b},[setOwn(n,o.o,o.l+1)])};
   by(0,9);by(1,13);by(2,6);by(3,14);by(0,17);by(1,29);by(2,33);by(3,24);write('Tiền thuê: Chiang Mai',{2:-15,0:15});by(3,40);up(9);up(29);write('Viện phí',{1:-200});by(0,32);by(2,50);write('Qua ô 01',{0:300});up(9);write('Tiền thuê: Nam Ninh',{3:-100,0:100});write('Thẻ: ĐM16 Tân gia',{0:-50,1:150,2:-50,3:-50});write('Chi giữ thẻ CH15',{},[],{t:give(['CH15'],2)});write('An giữ thẻ ĐM25',{},[],{t:give(['ĐM25'],0)});demo=true}
@@ -722,33 +936,6 @@ function sample(){
 function old1(o){const s=o?.S;if(!s?.players||s.v===2||o.demo)return false;LIB=(o.LIB||CARDS0).map(({id,n,d,off})=>({id,n,d,off}));newBook(s.players.map(p=>({name:p.name,cash:p.cash})),(s.cards||LIB).map(({id,n,d,off})=>({id,n,d,off})),s.bank?.who??'x',s.bank?.dep??null);S.own=s.own||{};s.players.forEach((p,i)=>{S.players[i].out=!!p.bust;S.players[i].hold=(p.hold||[]).map(h=>h.id)});write('Chuyển từ bản trước, giữ nguyên tiền và đất');return true}
 function load(o){if(o?.S?.v!==2)return false;({S,LIB=LIB,tab='tien',ex='',st={},why='',note='',edit=0,demo=false,role='bank',me=null,fold=false,mode='bank'}=o);route=o.route||freshRoute();S.bank.name??='';return true}
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
-// Fit the roster in the resting view. Expanded controls can scroll normally.
-function fitSeats(){
- const grid=$('#ps,.all');
- if(!grid)return;
- const phone=matchMedia('(max-width:699px)').matches;
- const n=act().length,list=compact&&!!grid.closest('.money');
- const bottom=getComputedStyle($('nav')).position==='fixed'?$('nav').offsetHeight:0;
- const available=Math.min(innerHeight,window.visualViewport?.height||innerHeight)-(grid.getBoundingClientRect().top+scrollY)-bottom-12;
- grid.classList.toggle('crowded',n>6&&available<455);
- const width=grid.clientWidth;
- grid.classList.toggle('tight',available/n<108&&list);
- const cols=list?1:Math.max(1,Math.min(n,n<=4?2:4,phone?2:Math.max(2,Math.floor((width+10)/166))));
-
- const height=Math.floor((available+8)/Math.ceil(Math.max(1,n)/cols))-8;
- grid.style.setProperty('--cols',cols);
- grid.style.setProperty('--seat',Math.max(44,Math.min(270,height-2))+'px');
-
- grid.dataset.density=list?'strip':height<83?'slim':height<126?'mini':height<218?'small':width/cols<275||height<275?'medium':'full';
- if(grid.dataset.density==='strip'){
-  const count=n>5&&width>600?2:1;
-  grid.style.setProperty('--cols',count);
- }
-}
-window.addEventListener('resize',fitSeats);
-window.visualViewport?.addEventListener('resize',fitSeats);
-document.fonts.ready.then(fitSeats);
-new ResizeObserver(fitSeats).observe($('header'));
 function boot(){
   const qRoom=new URLSearchParams(location.search).get('room');
   if(qRoom){roomId=qRoom;cachedRoom=get(roomKey());if(!load(cachedRoom))sample();mode='watch';role='player';me=null;tab='ca';reset();
@@ -757,10 +944,14 @@ function boot(){
   }
   if(!load(get(KEY))&&!old1(get('tau-xuyen-a-1')))sample();
   mode='bank';
-  if(ex||note||why)transferCollapsed=false;
   draw();
 }
 boot();
+phoneTransfer.addEventListener('change',draw);
+transferSheet.addEventListener('cancel',e=>{
+  e.preventDefault();
+  A.toggleTransfer();
+});
 
 
 // Provide a consistent way to dismiss long sheets without scrolling to the end.
