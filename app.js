@@ -1037,7 +1037,7 @@ function draw(){
   const previousTab=$('nav [aria-selected=true]');
   if(previousTab?.dataset.tab!==tab||$('nav button')?.dataset.tab!==NAV()[0][0]){
     const origin=previousTab?.getBoundingClientRect();
-    $('nav').innerHTML=NAV().map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}">${ico(k)}${t}</button>`).join('');
+    $('nav').innerHTML=NAV().map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}" aria-label="${esc(t)}" title="${esc(t)}">${ico(k)}<span>${t}</span></button>`).join('');
     slideTab(origin,$('nav [aria-selected=true]'));
   }
   drawRole();
