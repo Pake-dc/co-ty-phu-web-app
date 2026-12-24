@@ -921,26 +921,25 @@ dlg.addEventListener('submit',async e=>{
 });
 const NAV=()=>ro()?[['toi','Của tôi'],['ca','Cả bàn'],['map','Bản đồ'],['so','Sổ thu chi']]:[['tien','Tiền'],['map','Bản đồ'],['so','Sổ thu chi'],['ban','Bàn chơi']];
 function drawRole(){
-  const watching=mode==='watch',preview=!watching&&ro(),bankName=esc(bn());
+  const watching=mode==='watch',preview=!watching&&ro();
   const selected=act().includes(me)?esc(look(me).name):tab==='ca'?'Cả bàn':'Chọn ghế';
+  const noSwitch=watching?!ready:act().length===0;
   document.body.dataset.view=ro()?'player':'bank';
   $('#roomTools').innerHTML=watching
     ?roomId&&ready?'<button data-a="claim" aria-label="Nhận quyền bằng PIN">PIN</button>':''
     :roomId?ready?'<button class="themeButton" data-a="invite" aria-label="Mời người chơi">Mời</button>':''
     :'<button class="themeButton" data-a="join" aria-label="Vào phòng">Vào</button>';
-  $('#bk').innerHTML=`<button class="roleBar" data-a="${preview?'role':'viewRole'}"${preview?' data-v="bank"':watching&&!ready?' disabled':''}${preview?'':' aria-haspopup="dialog"'}>
-    <strong>${ico(ro()?'eye':'bank')} <span>${preview?'Xem thử':watching?selected:'Ngân hàng'}</span></strong>
-    <span class="roleInfo">${preview?'Về Ngân hàng':watching?'Chỉ xem · NH '+bankName:bankName+' · Được ghi sổ'}</span>
-    <span class="roleAction">${preview?'':watching?'Đổi ghế':'Đổi góc nhìn'}${ico(preview?'next':'swap')}</span>
+  $('#bk').innerHTML=`<button class="roleBar themeButton" data-a="viewRole"${noSwitch?' disabled':''} aria-label="Đổi vai trò, hiện tại: ${preview?'Người chơi':watching?selected:'Ngân hàng'}">
+    ${ico(ro()?'eye':'bank')}<span>${preview?'Người chơi':watching?selected:'Ngân hàng'}</span>
   </button>`;
 }
 function roleDlg(){
   if(mode==='watch'){if(ready)seatDlg();return}
-  show(`<h2>Góc nhìn trên máy này</h2><div class="roleMenu">
-    <button class="themeButton" data-a="close">${ico('bank')} Ngân hàng · Được ghi sổ</button>
-    <button data-a="role" data-v="player">${ico('eye')} Xem thử vai người chơi</button>
-    <button data-a="hand">${ico('swap')} Đổi người giữ Ngân hàng</button>
-  </div>`);
+  if(act().length===0)return;
+  role=role==='player'?'bank':'player';
+  if(role==='player'&&me===null&&S.bank.who!=='x')me=S.bank.who;
+  tab=role==='player'?'toi':'tien';
+  draw();scrollTo(0,0);
 }
 function draw(){
   const notesExpanded=$('.transfer details')?.open, mapQuery=$('#findTile')?.value,tilesTop=$('#tiles')?.scrollTop,transferTop=(transferSheet.open?transferSheet:$('.transfer, #calc'))?.scrollTop;
